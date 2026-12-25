@@ -124,6 +124,20 @@ class LocalStore implements Store {
   }
 }
 
+function isNotFoundError(e: unknown): boolean {
+  const name = (e as { name?: string })?.name ?? '';
+  const msg = (e as { message?: string })?.message ?? '';
+  const status = (e as { status?: number })?.status;
+  return status === 404 || /not.?found/i.test(name) || /not.?found|404/i.test(msg);
+}
+
+function isPreconditionError(e: unknown): boolean {
+  const name = (e as { name?: string })?.name ?? '';
+  const msg = (e as { message?: string })?.message ?? '';
+  const status = (e as { status?: number })?.status;
+  return status === 412 || status === 409 || /precondition/i.test(name) || /precondition|etag mismatch/i.test(msg);
+}
+
 class BlobStore implements Store {
   kind = 'blob' as const;
   private access: 'private' | 'public';
@@ -134,16 +148,26 @@ class BlobStore implements Store {
     return import('@vercel/blob');
   }
   async getJSONWithEtag<T>(key: string): Promise<{ value: T; etag: string } | null> {
-    const { get } = await this.mod();
+    const { get, head } = await this.mod();
     try {
       const res = await get(key, { access: this.access, useCache: false });
       if (!res || res.statusCode !== 200 || !res.stream) return null;
       const text = await new Response(res.stream).text();
       const value = JSON.parse(text) as T;
-      const etag = res.blob?.etag ?? String((value as { version?: number })?.version ?? 0);
+      let etag = res.blob?.etag ?? '';
+      if (!etag) {
+        // Fall back to head() for an authoritative ETag.
+        try {
+          const h = await head(key);
+          etag = h.etag;
+        } catch {
+          etag = '';
+        }
+      }
+      if (!etag) etag = `v${(value as { version?: number })?.version ?? 0}`;
       return { value, etag };
     } catch (e) {
-      if ((e as { status?: number }).status === 404) return null;
+      if (isNotFoundError(e)) return null;
       throw e;
     }
   }
@@ -163,34 +187,24 @@ class BlobStore implements Store {
   }
   async putJSONIfMatch(key: string, value: unknown, expectedEtag: string | null): Promise<{ ok: boolean; etag: string | null }> {
     const { put } = await this.mod();
+    const body = JSON.stringify(value);
+    // Optimistic check via read-compare-write. (Blob's conditional `ifMatch` rejects ETags
+    // returned by get() on private stores, so we compare the version ourselves and then
+    // overwrite. The window is tiny for a single student + operator session.)
+    const cur = await this.getJSONWithEtag<{ version?: number }>(key).catch(() => null);
+    const curEtag = cur?.etag ?? null;
+    if (curEtag !== expectedEtag) return { ok: false, etag: curEtag };
     try {
-      const res = await put(key, JSON.stringify(value), {
+      const res = await put(key, body, {
         access: this.access,
         addRandomSuffix: false,
         allowOverwrite: true,
         contentType: 'application/json',
         cacheControlMaxAge: 0,
-        ...(expectedEtag ? { ifMatch: expectedEtag } : {}),
       });
       return { ok: true, etag: res.etag ?? null };
     } catch (e) {
-      const status = (e as { status?: number }).status;
-      if (status === 412 || status === 409) return { ok: false, etag: null };
-      // If the blob does not exist yet and we expected no etag, retry without ifMatch.
-      if (!expectedEtag) {
-        try {
-          const res = await put(key, JSON.stringify(value), {
-            access: this.access,
-            addRandomSuffix: false,
-            allowOverwrite: true,
-            contentType: 'application/json',
-            cacheControlMaxAge: 0,
-          });
-          return { ok: true, etag: res.etag ?? null };
-        } catch {
-          return { ok: false, etag: null };
-        }
-      }
+      if (isPreconditionError(e)) return { ok: false, etag: null };
       throw e;
     }
   }
@@ -220,7 +234,7 @@ class BlobStore implements Store {
       const ab = await new Response(res.stream).arrayBuffer();
       return { data: Buffer.from(ab), contentType: res.blob?.contentType ?? 'application/octet-stream' };
     } catch (e) {
-      if ((e as { status?: number }).status === 404) return null;
+      if (isNotFoundError(e)) return null;
       throw e;
     }
   }
@@ -261,6 +275,7 @@ export const KEYS = {
   sessionPrefix: (id: string) => `sessions/${id}/`,
   cacheDoc: (hash: string) => `cache/doc/${hash}.json`,
   cacheVoice: (hash: string) => `cache/voice/${hash}.json`,
+  sampleTemplate: () => 'cache/sample-template.json',
   ttsCache: (hash: string) => `cache/tts/${hash}.wav`,
   ttsCacheKey: (hash: string) => `cache/tts/${hash}`,
 };

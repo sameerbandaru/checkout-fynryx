@@ -175,6 +175,7 @@ export interface AddEvidenceInput {
   scopeOverride?: ClaimScope;
   cacheable?: boolean;
   speaker?: 'operator' | 'student' | 'unknown';
+  qualityNote?: string;
 }
 
 export interface AddEvidenceResult {
@@ -201,6 +202,7 @@ export async function addEvidence(sessionId: string, input: AddEvidenceInput): P
   let processingMode: 'live' | 'cached' = 'live';
   const sourceKind: SourceKind = input.sourceKind ?? (input.kind === 'voice' ? 'voice' : input.kind === 'document' ? (input.asRevision ? 'revised_offer' : 'document') : 'listing');
   const title = (input.title ?? '').trim() || input.filename || (input.kind === 'voice' ? 'Voice note' : input.kind === 'document' ? 'Document' : 'Listing text');
+  if (input.qualityNote) warnings.push(input.qualityNote);
 
   let claims: Claim[] = [];
   let revision: Revision | null = null;
@@ -217,6 +219,7 @@ export async function addEvidence(sessionId: string, input: AddEvidenceInput): P
     processing: { mode: 'live', processedAt: now },
     createdAt: now,
     synthetic: input.synthetic,
+    qualityNote: input.qualityNote,
   };
   let mediaName = '';
   let mediaContentType = input.mime ?? 'application/octet-stream';

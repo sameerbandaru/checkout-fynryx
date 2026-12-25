@@ -36,3 +36,6 @@ Thumbs.db
 
 # Playwright auth state
 tests/e2e/.auth/
+
+.vercel
+.env*

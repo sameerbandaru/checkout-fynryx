@@ -221,6 +221,13 @@ export function EvidenceDrawer({
                     </div>
                   ) : null}
 
+                  {ev?.qualityNote ? (
+                    <div className="flex items-start gap-1.5 rounded-lg border border-amber/40 bg-amber-tint/70 px-3 py-2 text-[12.5px] leading-snug text-amber">
+                      <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
+                      <span>{ev.qualityNote} Compare the highlighted passage with the extracted value before relying on it.</span>
+                    </div>
+                  ) : null}
+
                   {/* Source viewer */}
                   {ev?.kind === 'voice' && ev.words && ev.transcript ? (
                     <TranscriptPlayer

@@ -1,0 +1,1329 @@
+{
+ "schemaVersion": 1,
+ "createdAt": "2026-12-25T19:16:15.624Z",
+ "updatedAt": "2026-12-25T19:16:31.524Z",
+ "version": 7,
+ "isSample": true,
+ "sampleId": "2800-question",
+ "stay": {
+  "checkIn": "2027-01-01",
+  "checkOut": "2027-05-01",
+  "city": "Hyderabad"
+ },
+ "offers": {
+  "A": {
+   "id": "A",
+   "name": "Sai Krupa PG",
+   "location": "Madhapur, Hyderabad",
+   "synthetic": true
+  },
+  "B": {
+   "id": "B",
+   "name": "Lakeview PG",
+   "location": "Gachibowli, Hyderabad",
+   "synthetic": true
+  }
+ },
+ "evidence": [
+  {
+   "id": "ev_86JAo6bMhtb6VA",
+   "offerId": "A",
+   "kind": "text",
+   "sourceKind": "listing",
+   "title": "PG A listing",
+   "language": "en-IN",
+   "processing": {
+    "mode": "live",
+    "model": "sarvam-105b",
+    "processedAt": "2026-12-25T19:16:15.780Z"
+   },
+   "createdAt": "2026-12-25T19:16:15.779Z",
+   "synthetic": true,
+   "text": "SAI KRUPA PG FOR GENTS — MADHAPUR, HYDERABAD\nSingle occupancy non-AC room · 2 mins from Hitech City metro\n\n• Rent: ₹8,000 per month\n• Security deposit: ₹10,000 — refundable\n• Minimum stay: 6 months\n• Notice period: 30 days\n• Electricity, water, Wi-Fi and housekeeping included in rent\n• No other charges — no maintenance fee, no registration fee\n\nRooms are allotted on a first-come basis. Call the caretaker between 9 AM and 8 PM.\n\n[SAMPLE LISTING · SYNTHETIC · CHECKOUT DEMO]"
+  },
+  {
+   "id": "ev_UMbvdk33FexbPg",
+   "offerId": "B",
+   "kind": "text",
+   "sourceKind": "listing",
+   "title": "PG B listing",
+   "language": "en-IN",
+   "processing": {
+    "mode": "live",
+    "model": "sarvam-105b",
+    "processedAt": "2026-12-25T19:16:16.490Z"
+   },
+   "createdAt": "2026-12-25T19:16:16.490Z",
+   "synthetic": true,
+   "text": "LAKEVIEW PG — GACHIBOWLI, HYDERABAD\nPremium single room with attached bathroom · Walkable to Wipro Circle\n\n• Rent: ₹8,700 per month\n• Security deposit: ₹5,000\n• Minimum stay: 3 months\n• Notice period: 30 days\n• Deposit is refunded in full when you check out after completing 3 months\n• Power, water, Wi-Fi and laundry included in rent — no extra charges\n\n[Notice: terms for stays shorter than 3 months are not listed here — see the accommodation terms.]\n\n[SAMPLE LISTING · SYNTHETIC · CHECKOUT DEMO]"
+  },
+  {
+   "id": "ev_V-cyb2A_gvqdzg",
+   "offerId": "A",
+   "kind": "voice",
+   "sourceKind": "voice",
+   "title": "Operator voice note (synthetic)",
+   "filename": "voice-note-A.wav",
+   "mime": "audio/wav",
+   "sizeBytes": 503474,
+   "language": "te-IN",
+   "processing": {
+    "mode": "cached",
+    "model": "saaras:v4",
+    "processedAt": "2026-12-25T18:58:46.358Z",
+    "cachedFrom": "2026-12-25T18:58:46.358Z",
+    "note": "Identical audio was transcribed live on 25 Dec 2026. Transcription reused; claim extraction ran live."
+   },
+   "createdAt": "2026-12-25T19:16:17.134Z",
+   "synthetic": true,
+   "transcript": "Hello brother, నేను Sai Krupa PG నుంచి మాట్లాడుతున్నా. మీకు 4 నెలలు ఉన్నా పర్లేదు brother, deposit మొత్తం ఇచ్చేస్తాం. Rent ₹8000, deposit ₹10,000. 4 months ఉన్నా full deposit return చేస్తాం, tension లేదు. Room వచ్చి చూసుకోండి brother.",
+   "transcriptTranslation": "Hello, I am calling from Sai Krupa PG. If you are willing to wait for four months, we can give you the full amount as a deposit. Rent ₹8000, deposit ₹10,000. Don't worry, we can return the full deposit if it's not possible in 4 months. Come and check out the room, brother.",
+   "words": [
+    {
+     "text": "Hello",
+     "start": 0.057,
+     "end": 0.258
+    },
+    {
+     "text": "brother,",
+     "start": 0.27,
+     "end": 0.725
+    },
+    {
+     "text": "నేను",
+     "start": 0.951,
+     "end": 1.231
+    },
+    {
+     "text": "Sai",
+     "start": 1.231,
+     "end": 1.598
+    },
+    {
+     "text": "Krupa",
+     "start": 1.618,
+     "end": 2.023
+    },
+    {
+     "text": "PG",
+     "start": 2.04,
+     "end": 2.376
+    },
+    {
+     "text": "నుంచి",
+     "start": 2.382,
+     "end": 2.616
+    },
+    {
+     "text": "మాట్లాడుతున్నా.",
+     "start": 2.616,
+     "end": 3.381
+    },
+    {
+     "text": "మీకు",
+     "start": 3.579,
+     "end": 3.925
+    },
+    {
+     "text": "4",
+     "start": 3.925,
+     "end": 4.277
+    },
+    {
+     "text": "నెలలు",
+     "start": 4.277,
+     "end": 4.578
+    },
+    {
+     "text": "ఉన్నా",
+     "start": 4.578,
+     "end": 5.005
+    },
+    {
+     "text": "పర్లేదు",
+     "start": 5.328,
+     "end": 5.733
+    },
+    {
+     "text": "brother,",
+     "start": 5.733,
+     "end": 6.155
+    },
+    {
+     "text": "deposit",
+     "start": 6.322,
+     "end": 6.871
+    },
+    {
+     "text": "మొత్తం",
+     "start": 6.871,
+     "end": 7.197
+    },
+    {
+     "text": "ఇచ్చేస్తాం.",
+     "start": 7.212,
+     "end": 7.82
+    },
+    {
+     "text": "Rent",
+     "start": 8.029,
+     "end": 8.334
+    },
+    {
+     "text": "₹8000,",
+     "start": 8.334,
+     "end": 9.263
+    },
+    {
+     "text": "deposit",
+     "start": 9.263,
+     "end": 9.757
+    },
+    {
+     "text": "₹10,000.",
+     "start": 9.774,
+     "end": 10.325
+    },
+    {
+     "text": "4",
+     "start": 10.497,
+     "end": 10.777
+    },
+    {
+     "text": "months",
+     "start": 10.777,
+     "end": 11.046
+    },
+    {
+     "text": "ఉన్నా",
+     "start": 11.059,
+     "end": 11.459
+    },
+    {
+     "text": "full",
+     "start": 11.493,
+     "end": 11.71
+    },
+    {
+     "text": "deposit",
+     "start": 11.729,
+     "end": 12.17
+    },
+    {
+     "text": "return",
+     "start": 12.178,
+     "end": 12.495
+    },
+    {
+     "text": "చేస్తాం,",
+     "start": 12.505,
+     "end": 13.039
+    },
+    {
+     "text": "tension",
+     "start": 13.155,
+     "end": 13.511
+    },
+    {
+     "text": "లేదు.",
+     "start": 13.515,
+     "end": 13.932
+    },
+    {
+     "text": "Room",
+     "start": 14.129,
+     "end": 14.424
+    },
+    {
+     "text": "వచ్చి",
+     "start": 14.424,
+     "end": 14.682
+    },
+    {
+     "text": "చూసుకోండి",
+     "start": 14.682,
+     "end": 15.176
+    },
+    {
+     "text": "brother.",
+     "start": 15.184,
+     "end": 15.641
+    }
+   ],
+   "durationSec": 15.7321875
+  },
+  {
+   "id": "ev_La91bOnSvyrOBg",
+   "offerId": "A",
+   "kind": "document",
+   "sourceKind": "document",
+   "title": "Licence agreement (synthetic)",
+   "filename": "agreement-A.png",
+   "mime": "image/png",
+   "sizeBytes": 2652503,
+   "language": "en-IN",
+   "processing": {
+    "mode": "cached",
+    "model": "document-ai-extract",
+    "processedAt": "2026-12-25T18:58:53.037Z",
+    "cachedFrom": "2026-12-25T18:58:53.037Z",
+    "note": "Identical file was extracted live on 25 Dec 2026. Extraction reused; analysis ran live."
+   },
+   "createdAt": "2026-12-25T19:16:19.839Z",
+   "synthetic": true,
+   "pageCount": 1
+  },
+  {
+   "id": "ev_LWwsUmJxzMwmLQ",
+   "offerId": "B",
+   "kind": "document",
+   "sourceKind": "document",
+   "title": "Accommodation terms (synthetic)",
+   "filename": "agreement-B.png",
+   "mime": "image/png",
+   "sizeBytes": 2022049,
+   "language": "en-IN",
+   "processing": {
+    "mode": "cached",
+    "model": "document-ai-extract",
+    "processedAt": "2026-12-25T18:59:02.260Z",
+    "cachedFrom": "2026-12-25T18:59:02.260Z",
+    "note": "Identical file was extracted live on 25 Dec 2026. Extraction reused; analysis ran live."
+   },
+   "createdAt": "2026-12-25T19:16:20.279Z",
+   "synthetic": true,
+   "pageCount": 1
+  }
+ ],
+ "claims": [
+  {
+   "id": "cl_7wcX6-kEQikFcc2b_1",
+   "offerId": "A",
+   "term": "rent",
+   "basis": "listing",
+   "value": {
+    "kind": "money",
+    "amountPaise": 800000
+   },
+   "label": "₹8,000 per month",
+   "quote": "₹8,000 per month",
+   "quoteTranslation": "₹8,000 per month",
+   "language": "en-IN",
+   "sourceKind": "listing",
+   "evidenceId": "ev_86JAo6bMhtb6VA",
+   "startSec": null,
+   "endSec": null,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "unknown",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:16.439Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "cl_7wcX6-kEQikFcc2b_2",
+   "offerId": "A",
+   "term": "deposit",
+   "basis": "listing",
+   "value": {
+    "kind": "deposit",
+    "amountPaise": 1000000,
+    "describedRefundable": true
+   },
+   "label": "₹10,000 deposit (described as refundable)",
+   "quote": "₹10,000 — refundable",
+   "quoteTranslation": "₹10,000 — refundable",
+   "language": "en-IN",
+   "sourceKind": "listing",
+   "evidenceId": "ev_86JAo6bMhtb6VA",
+   "startSec": null,
+   "endSec": null,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "unknown",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:16.439Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "cl_7wcX6-kEQikFcc2b_3",
+   "offerId": "A",
+   "term": "minimum_stay",
+   "basis": "listing",
+   "value": {
+    "kind": "months",
+    "months": 6
+   },
+   "label": "Minimum stay: 6 months",
+   "quote": "Minimum stay: 6 months",
+   "quoteTranslation": "Minimum stay: 6 months",
+   "language": "en-IN",
+   "sourceKind": "listing",
+   "evidenceId": "ev_86JAo6bMhtb6VA",
+   "startSec": null,
+   "endSec": null,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "unknown",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:16.440Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "cl_7wcX6-kEQikFcc2b_4",
+   "offerId": "A",
+   "term": "notice_period",
+   "basis": "listing",
+   "value": {
+    "kind": "days",
+    "days": 30
+   },
+   "label": "Notice period: 30 days",
+   "quote": "Notice period: 30 days",
+   "quoteTranslation": "Notice period: 30 days",
+   "language": "en-IN",
+   "sourceKind": "listing",
+   "evidenceId": "ev_86JAo6bMhtb6VA",
+   "startSec": null,
+   "endSec": null,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "unknown",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:16.440Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "cl_7wcX6-kEQikFcc2b_5",
+   "offerId": "A",
+   "term": "other_fees",
+   "basis": "listing",
+   "value": {
+    "kind": "fees",
+    "fees": {
+     "items": [],
+     "noOtherFees": true
+    }
+   },
+   "label": "No other charges",
+   "quote": "No other charges — no maintenance fee, no registration fee",
+   "quoteTranslation": "No other charges — no maintenance fee, no registration fee",
+   "language": "en-IN",
+   "sourceKind": "listing",
+   "evidenceId": "ev_86JAo6bMhtb6VA",
+   "startSec": null,
+   "endSec": null,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "unknown",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:16.440Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "cl_AiNMC_vc6CfpEalR_1",
+   "offerId": "B",
+   "term": "rent",
+   "basis": "listing",
+   "value": {
+    "kind": "money",
+    "amountPaise": 870000
+   },
+   "label": "₹8,700 per month",
+   "quote": "₹8,700 per month",
+   "quoteTranslation": "₹8,700 per month",
+   "language": "en-IN",
+   "sourceKind": "listing",
+   "evidenceId": "ev_UMbvdk33FexbPg",
+   "startSec": null,
+   "endSec": null,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "unknown",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:17.078Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "cl_AiNMC_vc6CfpEalR_2",
+   "offerId": "B",
+   "term": "deposit",
+   "basis": "listing",
+   "value": {
+    "kind": "deposit",
+    "amountPaise": 500000,
+    "describedRefundable": true
+   },
+   "label": "₹5,000 deposit (described as refundable)",
+   "quote": "Security deposit: ₹5,000",
+   "quoteTranslation": "Security deposit: ₹5,000",
+   "language": "en-IN",
+   "sourceKind": "listing",
+   "evidenceId": "ev_UMbvdk33FexbPg",
+   "startSec": null,
+   "endSec": null,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "unknown",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:17.078Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "cl_AiNMC_vc6CfpEalR_3",
+   "offerId": "B",
+   "term": "minimum_stay",
+   "basis": "listing",
+   "value": {
+    "kind": "months",
+    "months": 3
+   },
+   "label": "Minimum stay: 3 months",
+   "quote": "Minimum stay: 3 months",
+   "quoteTranslation": "Minimum stay: 3 months",
+   "language": "en-IN",
+   "sourceKind": "listing",
+   "evidenceId": "ev_UMbvdk33FexbPg",
+   "startSec": null,
+   "endSec": null,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "unknown",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:17.078Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "cl_AiNMC_vc6CfpEalR_4",
+   "offerId": "B",
+   "term": "notice_period",
+   "basis": "listing",
+   "value": {
+    "kind": "days",
+    "days": 30
+   },
+   "label": "Notice period: 30 days",
+   "quote": "Notice period: 30 days",
+   "quoteTranslation": "Notice period: 30 days",
+   "language": "en-IN",
+   "sourceKind": "listing",
+   "evidenceId": "ev_UMbvdk33FexbPg",
+   "startSec": null,
+   "endSec": null,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "unknown",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:17.079Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "cl_AiNMC_vc6CfpEalR_5",
+   "offerId": "B",
+   "term": "early_exit_deduction",
+   "basis": "listing",
+   "value": {
+    "kind": "deduction_rule",
+    "rule": {
+     "kind": "unknown_before_months",
+     "months": 3
+    }
+   },
+   "label": "Deposit returned at 3+ months; leaving earlier is not addressed",
+   "quote": "Deposit is refunded in full when you check out after completing 3 months",
+   "quoteTranslation": "Deposit is refunded in full when you check out after completing 3 months",
+   "language": "en-IN",
+   "sourceKind": "listing",
+   "evidenceId": "ev_UMbvdk33FexbPg",
+   "startSec": null,
+   "endSec": null,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "unknown",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:17.079Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "cl_AiNMC_vc6CfpEalR_6",
+   "offerId": "B",
+   "term": "other_fees",
+   "basis": "listing",
+   "value": {
+    "kind": "fees",
+    "fees": {
+     "items": [],
+     "noOtherFees": true
+    }
+   },
+   "label": "No other charges",
+   "quote": "Power, water, Wi-Fi and laundry included in rent — no extra charges",
+   "quoteTranslation": "Power, water, Wi-Fi and laundry included in rent — no extra charges",
+   "language": "en-IN",
+   "sourceKind": "listing",
+   "evidenceId": "ev_UMbvdk33FexbPg",
+   "startSec": null,
+   "endSec": null,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "unknown",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:17.079Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "cl_Okc6JTFVrAZFXNst_1",
+   "offerId": "A",
+   "term": "rent",
+   "basis": "promise",
+   "value": {
+    "kind": "money",
+    "amountPaise": 800000
+   },
+   "label": "₹8,000 per month",
+   "quote": "Rent ₹8000",
+   "quoteTranslation": "Rent: ₹8000",
+   "language": "te-IN",
+   "sourceKind": "voice",
+   "evidenceId": "ev_V-cyb2A_gvqdzg",
+   "startSec": 8.029,
+   "endSec": 9.263,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "operator",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:18.372Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "cl_Okc6JTFVrAZFXNst_2",
+   "offerId": "A",
+   "term": "deposit",
+   "basis": "promise",
+   "value": {
+    "kind": "deposit",
+    "amountPaise": 1000000,
+    "describedRefundable": true
+   },
+   "label": "₹10,000 deposit (described as refundable)",
+   "quote": "deposit ₹10,000",
+   "quoteTranslation": "Deposit of Rs.10,000",
+   "language": "te-IN",
+   "sourceKind": "voice",
+   "evidenceId": "ev_V-cyb2A_gvqdzg",
+   "startSec": 9.263,
+   "endSec": 10.325,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "operator",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:19.041Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "cl_Okc6JTFVrAZFXNst_3",
+   "offerId": "A",
+   "term": "early_exit_deduction",
+   "basis": "promise",
+   "value": {
+    "kind": "deduction_rule",
+    "rule": {
+     "kind": "none"
+    }
+   },
+   "label": "Full deposit returned whenever you leave",
+   "quote": "4 months ఉన్నా full deposit return చేస్తాం, tension లేదు",
+   "quoteTranslation": "Don't worry, you'll get your full deposit back within 4 months",
+   "language": "te-IN",
+   "sourceKind": "voice",
+   "evidenceId": "ev_V-cyb2A_gvqdzg",
+   "startSec": 10.497,
+   "endSec": 13.932,
+   "page": null,
+   "bbox": null,
+   "confidence": 0.85,
+   "lowConfidence": false,
+   "speaker": "operator",
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:19.735Z",
+   "active": true,
+   "extractedBy": "sarvam-105b"
+  },
+  {
+   "id": "doc_ISYfRlI0gOpmGdJt_1",
+   "offerId": "A",
+   "term": "rent",
+   "basis": "written",
+   "value": {
+    "kind": "money",
+    "amountPaise": 800000
+   },
+   "label": "₹8,000 per month",
+   "quote": "The Tenant shall pay rent of ₹8,000 (Rupees Eight Thousand only) per calendar month, in advance before the 5th day of each month.",
+   "language": "en-IN",
+   "sourceKind": "document",
+   "evidenceId": "ev_La91bOnSvyrOBg",
+   "startSec": null,
+   "endSec": null,
+   "page": 1,
+   "bbox": [
+    0.0884962962962963,
+    0.2621881432688349,
+    0.8840962962962964,
+    0.30635858377933306
+   ],
+   "confidence": 0.7331,
+   "lowConfidence": false,
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:19.931Z",
+   "active": true,
+   "extractedBy": "document-ai"
+  },
+  {
+   "id": "doc_ISYfRlI0gOpmGdJt_2",
+   "offerId": "A",
+   "term": "deposit",
+   "basis": "written",
+   "value": {
+    "kind": "deposit",
+    "amountPaise": 1000000,
+    "describedRefundable": true
+   },
+   "label": "₹10,000 deposit (described as refundable)",
+   "quote": "The Tenant shall pay a refundable security deposit of ₹10,000 (Rupees Ten Thousand only) at the time of check-in.",
+   "language": "en-IN",
+   "sourceKind": "document",
+   "evidenceId": "ev_La91bOnSvyrOBg",
+   "startSec": null,
+   "endSec": null,
+   "page": 1,
+   "bbox": [
+    0.08860740740740741,
+    0.3050041169205434,
+    0.872874074074074,
+    0.3664656237134623
+   ],
+   "confidence": 0.9082,
+   "lowConfidence": false,
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:19.931Z",
+   "active": true,
+   "extractedBy": "document-ai"
+  },
+  {
+   "id": "doc_ISYfRlI0gOpmGdJt_3",
+   "offerId": "A",
+   "term": "minimum_stay",
+   "basis": "written",
+   "value": {
+    "kind": "months",
+    "months": 6
+   },
+   "label": "Minimum stay: 6 months",
+   "quote": "The minimum stay (lock-in period) is six (6) months from the date of check-in.",
+   "language": "en-IN",
+   "sourceKind": "document",
+   "evidenceId": "ev_La91bOnSvyrOBg",
+   "startSec": null,
+   "endSec": null,
+   "page": 1,
+   "bbox": [
+    0.08924444444444445,
+    0.3651111568546727,
+    0.8840888888888889,
+    0.4084582132564842
+   ],
+   "confidence": 0.79,
+   "lowConfidence": false,
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:19.931Z",
+   "active": true,
+   "extractedBy": "document-ai"
+  },
+  {
+   "id": "doc_ISYfRlI0gOpmGdJt_4",
+   "offerId": "A",
+   "term": "notice_period",
+   "basis": "written",
+   "value": {
+    "kind": "days",
+    "days": 30
+   },
+   "label": "Notice period: 30 days",
+   "quote": "The Tenant shall give thirty (30) days' written notice to the Operator before vacating the room.",
+   "language": "en-IN",
+   "sourceKind": "document",
+   "evidenceId": "ev_La91bOnSvyrOBg",
+   "startSec": null,
+   "endSec": null,
+   "page": 1,
+   "bbox": [
+    0.0884,
+    0.40751543845203786,
+    0.8938222222222222,
+    0.45127418690819265
+   ],
+   "confidence": 0.9548,
+   "lowConfidence": false,
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:19.931Z",
+   "active": true,
+   "extractedBy": "document-ai"
+  },
+  {
+   "id": "doc_ISYfRlI0gOpmGdJt_5",
+   "offerId": "A",
+   "term": "early_exit_deduction",
+   "basis": "written",
+   "value": {
+    "kind": "deduction_rule",
+    "rule": {
+     "kind": "full_deposit_before_months",
+     "months": 6
+    }
+   },
+   "label": "Entire deposit forfeited if you leave before 6 months",
+   "quote": "If the Tenant vacates the premises before completing the six (6) month lock-in period, the entire security deposit shall stand forfeited to the Operator.",
+   "language": "en-IN",
+   "sourceKind": "document",
+   "evidenceId": "ev_La91bOnSvyrOBg",
+   "startSec": null,
+   "endSec": null,
+   "page": 1,
+   "bbox": [
+    0.07953333333333333,
+    0.7039337175792507,
+    0.8826888888888889,
+    0.7645718402634829
+   ],
+   "confidence": 0.9548,
+   "lowConfidence": false,
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:19.932Z",
+   "active": true,
+   "extractedBy": "document-ai"
+  },
+  {
+   "id": "doc_ISYfRlI0gOpmGdJt_6",
+   "offerId": "A",
+   "term": "other_fees",
+   "basis": "written",
+   "value": {
+    "kind": "fees",
+    "fees": {
+     "items": [],
+     "noOtherFees": true
+    }
+   },
+   "label": "No other charges",
+   "quote": "Electricity, water, Wi-Fi and housekeeping are included in the monthly rent. No maintenance charges, registration fee or one-time charges are payable.",
+   "language": "en-IN",
+   "sourceKind": "document",
+   "evidenceId": "ev_La91bOnSvyrOBg",
+   "startSec": null,
+   "endSec": null,
+   "page": 1,
+   "bbox": [
+    0.08917777777777777,
+    0.44991972004940306,
+    0.8908222222222222,
+    0.5105578427336352
+   ],
+   "confidence": 0.9484,
+   "lowConfidence": false,
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:19.932Z",
+   "active": true,
+   "extractedBy": "document-ai"
+  },
+  {
+   "id": "doc_8NImZcKSHy4PcSP__1",
+   "offerId": "B",
+   "term": "rent",
+   "basis": "written",
+   "value": {
+    "kind": "money",
+    "amountPaise": 870000
+   },
+   "label": "₹8,700 per month",
+   "quote": "The Resident shall pay ₹8,700 (Rupees Eight Thousand Seven Hundred only) per month, payable in advance on or before the 3rd of each month.",
+   "language": "en-IN",
+   "sourceKind": "document",
+   "evidenceId": "ev_LWwsUmJxzMwmLQ",
+   "startSec": null,
+   "endSec": null,
+   "page": 1,
+   "bbox": [
+    0.08754814814814815,
+    0.26006024096385544,
+    0.9043037037037036,
+    0.3124908328968046
+   ],
+   "confidence": 0.771,
+   "lowConfidence": false,
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:20.350Z",
+   "active": true,
+   "extractedBy": "document-ai"
+  },
+  {
+   "id": "doc_8NImZcKSHy4PcSP__2",
+   "offerId": "B",
+   "term": "deposit",
+   "basis": "written",
+   "value": {
+    "kind": "deposit",
+    "amountPaise": 500000,
+    "describedRefundable": true
+   },
+   "label": "₹5,000 deposit (described as refundable)",
+   "quote": "The Resident shall pay a security deposit of ₹5,000 (Rupees Five Thousand only) at the time of check-in.",
+   "language": "en-IN",
+   "sourceKind": "document",
+   "evidenceId": "ev_LWwsUmJxzMwmLQ",
+   "startSec": null,
+   "endSec": null,
+   "page": 1,
+   "bbox": [
+    0.08826666666666666,
+    0.31401519119958093,
+    0.9072888888888889,
+    0.36487427972760605
+   ],
+   "confidence": 0.9319,
+   "lowConfidence": false,
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:20.351Z",
+   "active": true,
+   "extractedBy": "document-ai"
+  },
+  {
+   "id": "doc_8NImZcKSHy4PcSP__3",
+   "offerId": "B",
+   "term": "minimum_stay",
+   "basis": "written",
+   "value": {
+    "kind": "months",
+    "months": 3
+   },
+   "label": "Minimum stay: 3 months",
+   "quote": "The minimum stay is three (3) months from the date of check-in.",
+   "language": "en-IN",
+   "sourceKind": "document",
+   "evidenceId": "ev_LWwsUmJxzMwmLQ",
+   "startSec": null,
+   "endSec": null,
+   "page": 1,
+   "bbox": [
+    0.3074074074074074,
+    0.3755893137768465,
+    0.902962962962963,
+    0.3892090099528549
+   ],
+   "confidence": 0.9406,
+   "lowConfidence": false,
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:20.351Z",
+   "active": true,
+   "extractedBy": "document-ai"
+  },
+  {
+   "id": "doc_8NImZcKSHy4PcSP__4",
+   "offerId": "B",
+   "term": "notice_period",
+   "basis": "written",
+   "value": {
+    "kind": "days",
+    "days": 30
+   },
+   "label": "Notice period: 30 days",
+   "quote": "The Resident shall give thirty (30) days' written notice before check-out.",
+   "language": "en-IN",
+   "sourceKind": "document",
+   "evidenceId": "ev_LWwsUmJxzMwmLQ",
+   "startSec": null,
+   "endSec": null,
+   "page": 1,
+   "bbox": [
+    0.21777777777777776,
+    0.4075432163436354,
+    0.8525925925925926,
+    0.4211629125196438
+   ],
+   "confidence": 0.9548,
+   "lowConfidence": false,
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:20.351Z",
+   "active": true,
+   "extractedBy": "document-ai"
+  },
+  {
+   "id": "doc_8NImZcKSHy4PcSP__5",
+   "offerId": "B",
+   "term": "early_exit_deduction",
+   "basis": "written",
+   "value": {
+    "kind": "deduction_rule",
+    "rule": {
+     "kind": "unknown_before_months",
+     "months": 3
+    }
+   },
+   "label": "Deposit returned at 3+ months; leaving earlier is not addressed",
+   "quote": "The security deposit is refunded in full on check-out after completing three (3) months from the date of check-in.",
+   "language": "en-IN",
+   "sourceKind": "document",
+   "evidenceId": "ev_LWwsUmJxzMwmLQ",
+   "startSec": null,
+   "endSec": null,
+   "page": 1,
+   "bbox": [
+    0.089,
+    0.43030644316396016,
+    0.9087777777777778,
+    0.504738082765846
+   ],
+   "confidence": 0.9334,
+   "lowConfidence": false,
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:20.351Z",
+   "active": true,
+   "extractedBy": "document-ai"
+  },
+  {
+   "id": "doc_8NImZcKSHy4PcSP__6",
+   "offerId": "B",
+   "term": "other_fees",
+   "basis": "written",
+   "value": {
+    "kind": "fees",
+    "fees": {
+     "items": [],
+     "noOtherFees": true
+    }
+   },
+   "label": "No other charges",
+   "quote": "Power, water, Wi-Fi and laundry are included in the monthly rent. No other charges apply.",
+   "language": "en-IN",
+   "sourceKind": "document",
+   "evidenceId": "ev_LWwsUmJxzMwmLQ",
+   "startSec": null,
+   "endSec": null,
+   "page": 1,
+   "bbox": [
+    0.08895555555555555,
+    0.5062624410686223,
+    0.9132666666666667,
+    0.5592168674698795
+   ],
+   "confidence": 0.9548,
+   "lowConfidence": false,
+   "scope": null,
+   "revisionId": null,
+   "createdAt": "2026-12-25T19:16:20.351Z",
+   "active": true,
+   "extractedBy": "document-ai"
+  }
+ ],
+ "revisions": [],
+ "resolutions": {},
+ "selectedRevision": {},
+ "findings": [
+  {
+   "id": "finding_A_early_exit_deduction",
+   "offerId": "A",
+   "term": "early_exit_deduction",
+   "status": "conflict",
+   "explanation": "One source promises full deposit return while the other says it is forfeited for early departure.",
+   "claimIds": [
+    "cl_Okc6JTFVrAZFXNst_3",
+    "doc_ISYfRlI0gOpmGdJt_5"
+   ],
+   "prism": {
+    "model": "sarvam-prism",
+    "choice": "conflict",
+    "probabilities": {
+     "conflict": 0.9585870504379272,
+     "compatible": 0.014133840799331665,
+     "conditional": 0.014437258243560791,
+     "incomplete": 0.012841743417084217
+    },
+    "confidence": 0.9447827339172363
+   },
+   "source": "sarvam-105b+sarvam-prism",
+   "createdAt": "2026-12-25T19:16:20.363Z"
+  }
+ ],
+ "operatorRequests": [],
+ "replies": [],
+ "history": [
+  {
+   "id": "h_VTeeQskJ3MAne_Wn",
+   "at": "2026-12-25T19:16:15.624Z",
+   "type": "session_created",
+   "summary": "Comparison started for 1 Jan 2027 → 1 May 2027",
+   "version": 1
+  },
+  {
+   "id": "h_A4dlwRQhs_K0MaeA",
+   "at": "2026-12-25T19:16:16.450Z",
+   "version": 2,
+   "type": "evidence_added",
+   "summary": "Listing text added to Sai Krupa PG · 5 terms extracted",
+   "detail": "PG A listing"
+  },
+  {
+   "id": "h_EOUjoFsSL8Vnz0mh",
+   "at": "2026-12-25T19:16:17.091Z",
+   "version": 3,
+   "type": "evidence_added",
+   "summary": "Listing text added to Lakeview PG · 6 terms extracted",
+   "detail": "PG B listing"
+  },
+  {
+   "id": "h_hnrP4oJtAHjJKtk2",
+   "at": "2026-12-25T19:16:19.754Z",
+   "version": 4,
+   "type": "evidence_added",
+   "summary": "Voice note added to Sai Krupa PG · 3 terms extracted (cached extraction)",
+   "detail": "Operator voice note (synthetic)"
+  },
+  {
+   "id": "h_QuRtuFwP_YQpftPX",
+   "at": "2026-12-25T19:16:19.945Z",
+   "version": 5,
+   "type": "evidence_added",
+   "summary": "Document added to Sai Krupa PG · 6 terms extracted (cached extraction)",
+   "detail": "Licence agreement (synthetic)"
+  },
+  {
+   "id": "h__3hI4D48l-nd2UPX",
+   "at": "2026-12-25T19:16:20.363Z",
+   "version": 6,
+   "type": "evidence_added",
+   "summary": "Document added to Lakeview PG · 6 terms extracted (cached extraction)",
+   "detail": "Accommodation terms (synthetic)"
+  }
+ ],
+ "aiCalls": [
+  {
+   "id": "ai_my3dfpv9_61",
+   "at": "2026-12-25T19:16:16.437Z",
+   "service": "sarvam-105b",
+   "model": "sarvam-105b",
+   "latencyMs": 657,
+   "status": "ok",
+   "usage": {
+    "prompt_tokens": 1067,
+    "completion_tokens": 281,
+    "reasoning_tokens": 0
+   },
+   "estCostInr": 0.0074
+  },
+  {
+   "id": "ai_my3dfqcz_62",
+   "at": "2026-12-25T19:16:17.075Z",
+   "service": "sarvam-105b",
+   "model": "sarvam-105b",
+   "latencyMs": 585,
+   "status": "ok",
+   "usage": {
+    "prompt_tokens": 1066,
+    "completion_tokens": 377,
+    "reasoning_tokens": 0
+   },
+   "estCostInr": 0.0098
+  },
+  {
+   "id": "ai_my3dfqua_63",
+   "at": "2026-12-25T19:16:17.698Z",
+   "service": "sarvam-105b",
+   "model": "sarvam-105b",
+   "latencyMs": 512,
+   "status": "ok",
+   "usage": {
+    "prompt_tokens": 1085,
+    "completion_tokens": 275,
+    "reasoning_tokens": 0
+   },
+   "estCostInr": 0.0074
+  },
+  {
+   "id": "ai_my3dfrd0_64",
+   "at": "2026-12-25T19:16:18.372Z",
+   "service": "mayura",
+   "model": "mayura:v1",
+   "latencyMs": 671,
+   "status": "ok",
+   "usage": {
+    "chars": 10,
+    "source": "te-IN",
+    "target": "en-IN"
+   },
+   "estCostInr": 0.02,
+   "requestId": "20261225_f126f881-5018-4ad6-b3a1-c34dc2eff687"
+  },
+  {
+   "id": "ai_my3dfrvk_65",
+   "at": "2026-12-25T19:16:19.040Z",
+   "service": "mayura",
+   "model": "mayura:v1",
+   "latencyMs": 668,
+   "status": "ok",
+   "usage": {
+    "chars": 15,
+    "source": "te-IN",
+    "target": "en-IN"
+   },
+   "estCostInr": 0.03,
+   "requestId": "20261225_53660a2e-e823-4dc6-b33b-f76f06c0f7cc"
+  },
+  {
+   "id": "ai_my3dfseu_66",
+   "at": "2026-12-25T19:16:19.734Z",
+   "service": "mayura",
+   "model": "mayura:v1",
+   "latencyMs": 693,
+   "status": "ok",
+   "usage": {
+    "chars": 56,
+    "source": "te-IN",
+    "target": "en-IN"
+   },
+   "estCostInr": 0.112,
+   "requestId": "20261225_1881bd9a-0dfd-4769-bfc7-64902ca54b1d"
+  },
+  {
+   "id": "ai_my3dfsni_67",
+   "at": "2026-12-25T19:16:20.046Z",
+   "service": "sarvam-prism",
+   "model": "sarvam-prism",
+   "latencyMs": 92,
+   "status": "ok",
+   "usage": {
+    "input_tokens": 279
+   },
+   "estCostInr": 0.0011
+  },
+  {
+   "id": "ai_my3dfssi_68",
+   "at": "2026-12-25T19:16:20.226Z",
+   "service": "sarvam-105b",
+   "model": "sarvam-105b",
+   "latencyMs": 280,
+   "status": "ok",
+   "usage": {
+    "prompt_tokens": 410,
+    "completion_tokens": 75,
+    "reasoning_tokens": 0
+   },
+   "estCostInr": 0.0022
+  },
+  {
+   "id": "ai_my3dfsys_69",
+   "at": "2026-12-25T19:16:20.452Z",
+   "service": "sarvam-prism",
+   "model": "sarvam-prism",
+   "latencyMs": 86,
+   "status": "ok",
+   "usage": {
+    "input_tokens": 279
+   },
+   "estCostInr": 0.0011
+  },
+  {
+   "id": "ai_my3dft3b_70",
+   "at": "2026-12-25T19:16:20.615Z",
+   "service": "sarvam-105b",
+   "model": "sarvam-105b",
+   "latencyMs": 251,
+   "status": "ok",
+   "usage": {
+    "prompt_tokens": 410,
+    "completion_tokens": 61,
+    "reasoning_tokens": 0
+   },
+   "estCostInr": 0.0019
+  },
+  {
+   "id": "ai_my3dg1fh_71",
+   "at": "2026-12-25T19:16:31.421Z",
+   "service": "mayura",
+   "model": "mayura:v1",
+   "latencyMs": 1354,
+   "status": "ok",
+   "usage": {
+    "chars": 187,
+    "source": "en-IN",
+    "target": "te-IN"
+   },
+   "estCostInr": 0.374,
+   "requestId": "20261225_0accdcf2-329d-4725-86ee-a748fbd0d340"
+  }
+ ],
+ "engineVersion": "1.0.0"
+}

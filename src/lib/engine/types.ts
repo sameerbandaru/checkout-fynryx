@@ -141,6 +141,8 @@ export interface EvidenceItem {
   textTranslation?: string;
   /** Document page count and rendered page image keys. */
   pageCount?: number;
+  /** Set when the browser's sharpness check flagged the photo as blurry. */
+  qualityNote?: string;
   /** Processing provenance, shown honestly in the UI. */
   processing: {
     mode: 'live' | 'cached';
@@ -284,6 +286,8 @@ export interface SessionData {
   aiCalls: AiCallRecord[];
   /** Cached derived comparison for the current state (engine output). */
   engineVersion: string;
+  /** Set when the sample was loaded from a saved real run because live providers were unavailable. */
+  replay?: { savedAt: string; reason: string };
   deletion?: { requestedAt: string };
 }
 

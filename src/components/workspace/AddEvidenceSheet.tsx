@@ -4,6 +4,7 @@ import React from 'react';
 import type { OfferId } from '@/lib/engine/types';
 import type { SessionViewData } from '@/lib/client/types';
 import { ApiError, apiFetch, jsonBody } from '@/lib/client/api';
+import { BLUR_WARN_THRESHOLD, sharpnessScore } from '@/lib/client/imageQuality';
 import { Button, Field, Icon, Select, Sheet, inputClass, textareaClass } from '../ui';
 
 type Tab = 'listing' | 'voice' | 'doc' | 'record' | 'manual';
@@ -20,6 +21,7 @@ export function AddEvidenceSheet({
   view,
   open,
   initialOfferId,
+  initialTab = 'listing',
   onClose,
   onUpdated,
   onToast,
@@ -27,6 +29,7 @@ export function AddEvidenceSheet({
   view: SessionViewData;
   open: boolean;
   initialOfferId: OfferId;
+  initialTab?: Tab;
   onClose: () => void;
   onUpdated: (v: SessionViewData) => void;
   onToast: (text: string, tone?: 'info' | 'error' | 'success') => void;
@@ -44,6 +47,7 @@ export function AddEvidenceSheet({
   const [language, setLanguage] = React.useState('auto');
   // files
   const [file, setFile] = React.useState<File | null>(null);
+  const [docQuality, setDocQuality] = React.useState<{ score: number; blurry: boolean } | null>(null);
   const [voiceLang, setVoiceLang] = React.useState('te-IN');
   // recording
   const [recState, setRecState] = React.useState<'idle' | 'recording' | 'done'>('idle');
@@ -66,11 +70,12 @@ export function AddEvidenceSheet({
   React.useEffect(() => {
     if (open) {
       setOfferId(initialOfferId);
+      setTab(initialTab);
       setError(null);
       setBusy(false);
       setStage('');
     }
-  }, [open, initialOfferId]);
+  }, [open, initialOfferId, initialTab]);
 
   React.useEffect(() => {
     return () => {
@@ -83,6 +88,7 @@ export function AddEvidenceSheet({
     setText('');
     setTitle('');
     setFile(null);
+    setDocQuality(null);
     setRecBlob(null);
     setRecUrl(null);
     setRecState('idle');
@@ -170,6 +176,7 @@ export function AddEvidenceSheet({
     form.append('file', file, file.name);
     form.append('title', title || file.name);
     form.append('language', 'en-IN');
+    if (docQuality?.blurry) form.append('qualityNote', `Photo looks blurry (sharpness ${Math.round(docQuality.score)}). Check the extracted amounts against the original.`);
     await upload('document', form);
   }
 
@@ -360,10 +367,26 @@ export function AddEvidenceSheet({
                 id="doc-file"
                 type="file"
                 accept="image/png,image/jpeg,image/webp,application/pdf,.pdf,.png,.jpg,.jpeg,.webp"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                onChange={async (e) => {
+                  const f = e.target.files?.[0] ?? null;
+                  setFile(f);
+                  setDocQuality(null);
+                  if (f) {
+                    const score = await sharpnessScore(f);
+                    if (score !== null) setDocQuality({ score, blurry: score < BLUR_WARN_THRESHOLD });
+                  }
+                }}
                 className="block w-full cursor-pointer rounded-lg border border-rule-strong bg-white p-2 text-[13.5px] file:mr-3 file:rounded-md file:border-0 file:bg-ink file:px-3 file:py-1.5 file:text-[13px] file:font-medium file:text-paper"
               />
             </Field>
+            {docQuality?.blurry ? (
+              <div className="flex items-start gap-2 rounded-lg border border-amber/40 bg-amber-tint/70 px-3 py-2.5 text-[13px] leading-relaxed text-amber" role="alert">
+                <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+                <span>
+                  <strong>This photo looks blurry.</strong> Amounts may be misread. Retake it in good light if you can — or continue, and CHECKOUT will flag the photo so you can check every extracted value against the original.
+                </span>
+              </div>
+            ) : null}
             <Field label="Label (optional)" htmlFor="doc-title">
               <input id="doc-title" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} placeholder="e.g. Licence agreement, page 1" maxLength={80} />
             </Field>

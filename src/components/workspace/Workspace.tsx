@@ -30,7 +30,7 @@ export function Workspace({ sessionId }: { sessionId: string }) {
   const [previewCheckOut, setPreviewCheckOut] = React.useState<string | null>(null);
   const [drawerTarget, setDrawerTarget] = React.useState<DrawerTarget | null>(null);
   const [correctionTarget, setCorrectionTarget] = React.useState<{ offerId: OfferId; term: TermKey } | null>(null);
-  const [addEvidence, setAddEvidence] = React.useState<{ open: boolean; offerId: OfferId }>({ open: false, offerId: 'A' });
+  const [addEvidence, setAddEvidence] = React.useState<{ open: boolean; offerId: OfferId; tab?: 'listing' | 'voice' | 'doc' | 'record' | 'manual' }>({ open: false, offerId: 'A' });
   const [busy, setBusy] = React.useState(false);
   const [listening, setListening] = React.useState(false);
   const [speechLang, setSpeechLang] = React.useState<SpeechLang>('te-IN');
@@ -293,12 +293,23 @@ export function Workspace({ sessionId }: { sessionId: string }) {
               <span>
                 <strong>Synthetic sample</strong>
                 <span className="sm:hidden"> — fictional PG, voice note and documents.</span>
-                <span className="hidden sm:inline"> — Sai Krupa PG, Lakeview PG, the voice note and the documents are fictional and created for this demo. Every artifact still runs through the live pipeline.</span>
+                <span className="hidden sm:inline">
+                  {' '}— Sai Krupa PG, Lakeview PG, the voice note and the documents are fictional and created for this demo.{' '}
+                  {session.replay ? 'Saved real results are shown because the live AI service was unavailable.' : 'Every artifact still runs through the live pipeline.'}
+                </span>
               </span>
             </span>
             <Link href="/" className="shrink-0 font-medium underline underline-offset-2 hover:text-ink">
               Start my own
             </Link>
+          </div>
+        ) : null}
+        {session.replay ? (
+          <div className="mb-4 flex items-start gap-2 rounded-xl border border-stamp/30 bg-stamp-tint/70 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-stamp-2" role="status">
+            <Icon name="clock" size={15} className="mt-0.5 shrink-0" />
+            <span>
+              <strong>Saved real run, not live processing.</strong> The live AI service was unavailable when this sample opened. The transcripts, extracted terms and conflict signals were produced by a real Sarvam run on {formatDateShort(session.replay.savedAt.slice(0, 10))} and are labelled as saved results. New questions, translations and replies will run live when the provider is available.
+            </span>
           </div>
         ) : null}
 
@@ -324,15 +335,15 @@ export function Workspace({ sessionId }: { sessionId: string }) {
             </p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2 md:grid-cols-4">
               {[
-                { label: 'Paste a listing', icon: 'text' as const, offer: 'A' as OfferId },
-                { label: 'Add a voice note', icon: 'mic' as const, offer: 'A' as OfferId },
-                { label: 'Add an agreement', icon: 'photo' as const, offer: 'B' as OfferId },
-                { label: 'Enter terms by hand', icon: 'edit' as const, offer: 'B' as OfferId },
+                { label: 'Paste a listing', icon: 'text' as const, offer: 'A' as OfferId, tab: 'listing' as const },
+                { label: 'Add a voice note', icon: 'mic' as const, offer: 'A' as OfferId, tab: 'voice' as const },
+                { label: 'Add an agreement', icon: 'photo' as const, offer: 'B' as OfferId, tab: 'doc' as const },
+                { label: 'Enter terms by hand', icon: 'edit' as const, offer: 'B' as OfferId, tab: 'manual' as const },
               ].map((b) => (
                 <button
                   key={b.label}
                   type="button"
-                  onClick={() => setAddEvidence({ open: true, offerId: b.offer })}
+                  onClick={() => setAddEvidence({ open: true, offerId: b.offer, tab: b.tab })}
                   className="flex items-center gap-2 rounded-xl border border-rule-strong bg-white px-3 py-3 text-left text-[14px] font-medium text-ink hover:border-ink"
                 >
                   <Icon name={b.icon} size={18} className="text-ink-2" />
@@ -461,6 +472,7 @@ export function Workspace({ sessionId }: { sessionId: string }) {
         view={view}
         open={addEvidence.open}
         initialOfferId={addEvidence.offerId}
+        initialTab={addEvidence.tab ?? 'listing'}
         onClose={() => setAddEvidence((a) => ({ ...a, open: false }))}
         onUpdated={applyView}
         onToast={toast}

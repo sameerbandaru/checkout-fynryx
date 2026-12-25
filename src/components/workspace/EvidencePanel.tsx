@@ -94,6 +94,7 @@ export function EvidencePanel({
                                 {ev.synthetic ? <Badge tone="amber">Synthetic</Badge> : null}
                                 <Badge tone={ev.processing.mode === 'live' ? 'exit' : 'carbon'}>{ev.processing.mode === 'live' ? 'Live' : 'Saved real result'}</Badge>
                                 {ev.sourceKind === 'revised_offer' ? <Badge tone="exit">Revision</Badge> : null}
+                                {ev.qualityNote ? <Badge tone="amber" icon="alert">Blurry photo — verify</Badge> : null}
                                 {ev.language && !ev.language.startsWith('en') ? <Badge tone="neutral">{ev.language === 'te-IN' ? 'Telugu' : ev.language === 'hi-IN' ? 'Hindi' : ev.language}</Badge> : null}
                               </div>
                             </div>

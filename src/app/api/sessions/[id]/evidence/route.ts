@@ -39,6 +39,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     const title = String(form.get('title') ?? '').trim().slice(0, 80) || undefined;
     const language = String(form.get('language') ?? '').trim() || undefined;
     const asRevision = form.get('asRevision') === '1' || form.get('asRevision') === 'true';
+    const qualityNote = String(form.get('qualityNote') ?? '').trim().slice(0, 200) || undefined;
 
     if (kind === 'text') {
       const text = String(form.get('text') ?? '');
@@ -80,6 +81,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       language,
       asRevision,
       speaker: 'operator',
+      qualityNote,
     });
     const { loadSession } = await import('@/lib/session/service');
     const fresh = await loadSession(id);
