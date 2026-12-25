@@ -166,12 +166,12 @@ Local development stores sessions and media in `.data/` (gitignored). In product
 npm test                                # unit + local integration (42 tests, no network)
 RUN_LIVE=1 npx vitest run tests/live-sarvam.test.ts tests/pipeline-live.test.ts tests/adversarial-live.test.ts
                                         # live Sarvam probes, reference pipeline, adversarial cases (16 tests)
-npm run e2e                             # Playwright E2E against http://localhost:3000 (or set BASE_URL)
+npm run e2e                             # Playwright E2E (8 tests) against http://localhost:3000 (or set BASE_URL)
 ```
 
 - `npm run e2e` starts/reuses a dev server. Set `BASE_URL=https://checkout-fynryx.vercel.app` to run the same suite against production.
 - Live and E2E tests consume a small amount of Sarvam credit (identical fixture files reuse a real cached extraction). The pipeline test costs roughly ₹3 on a cold cache and near zero afterwards.
-- The E2E suite covers: the full ₹2,800 journey, bringing your own evidence, the blurry-photo warning, session/media isolation, operator-link scoping, cross-site and upload validation.
+- The E2E suite covers: the full ₹2,800 journey, bringing your own evidence, the blurry-photo warning, Telugu/Hindi UI, session/media isolation, operator-link scoping, cross-site and upload validation.
 
 ### Environment variables
 

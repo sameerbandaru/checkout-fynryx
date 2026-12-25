@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { chatJson } from '@/lib/sarvam/chat';
 import { prismChoice } from '@/lib/sarvam/prism';
-import { translateText, type IndicLanguageCode } from '@/lib/sarvam/translate';
+import { translateText } from '@/lib/sarvam/translate';
 import type { Tracker } from '@/lib/sarvam/client';
 import { parseRupeesInput } from '@/lib/engine/money';
 

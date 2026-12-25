@@ -16,4 +16,6 @@ Recording is optional and not included in the repo. This shot list is written so
 
 **Honesty notes for the recording:** label the sample as synthetic (the banner is visible); mention that the voice note is synthetic TTS; any time compression should be noted in the description. Do not show `.env`, terminal windows, API keys, or the Vercel dashboard.
 
+**Optional Telugu pass (20s):** switch the header language to **తెలుగు** on the landing page before opening the sample — the landing, verdict, bill, departure explorer, threshold lab and the drafted question render in Telugu; the operator page opens in Telugu too.
+
 **Alternate 30-second cut:** landing → sample verdict → Play claim → 5→6 months drop → Telugu question → revised offer → decided ₹300.

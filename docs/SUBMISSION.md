@@ -12,7 +12,8 @@ Sarvam APIs used: Saaras v4 (code-mixed speech with word timestamps), Document A
 
 - Live: https://checkout-fynryx.vercel.app
 - Code: https://github.com/sameerbandaru/checkout-fynryx
-- Tests: 42 unit/integration, 16 live Sarvam (pipeline + adversarial), 6 Playwright E2E — all passing.
+- Tests: 42 unit/integration, 16 live Sarvam (pipeline + adversarial), 8 Playwright E2E (journey, own inputs, Telugu/Hindi UI, security) — all passing.
+- Full interface in Telugu, Hindi and English; dynamic explanations localized via Mayura with number-preservation checks.
 - Synthetic sample data, clearly labelled. Not legal advice.
 
 ## Honest Sarvam feedback (grounded in live testing)

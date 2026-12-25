@@ -1,24 +1,18 @@
 import { KEYS, getStore } from '@/lib/store';
 import { randomId, randomToken } from '@/lib/ids';
-import { computeStay, formatDateShort, formatDuration } from '@/lib/engine/dates';
+import { computeStay, formatDateShort } from '@/lib/engine/dates';
 import { formatINR } from '@/lib/engine/money';
-import { buildComparison } from '@/lib/engine/compare';
-import { buildComparisonInput } from '@/lib/engine/explain';
-import { TERM_KEYS } from '@/lib/engine/types';
 import type {
   Claim,
   ComparisonResult,
-  EvidenceItem,
   OfferId,
   OperatorReply,
   OperatorRequest,
   SessionData,
-  TermKey,
 } from '@/lib/engine/types';
-import { newTracker, type Tracker } from '@/lib/sarvam/client';
-import { translateText, numbersPreservedSafe, type IndicLanguageCode } from './translate-helpers';
+import { newTracker } from '@/lib/sarvam/client';
+import { translateText, numbersPreservedSafe } from './translate-helpers';
 import { classifyReply } from '@/lib/pipeline/reply';
-import { runDocumentPipeline } from '@/lib/pipeline/document';
 import { basisForSource, buildClaim } from '@/lib/pipeline/claims';
 import { addEvidence, getComparison, loadSession, mutateSession, refreshFindings, SessionNotFoundError, SessionValidationError } from './service';
 
@@ -498,4 +492,3 @@ export function decorateReplies(session: SessionData): OperatorReply[] {
   }));
 }
 
-export { TERM_KEYS, basisForSource };

@@ -26,7 +26,6 @@ import { runVoicePipeline } from '@/lib/pipeline/voice';
 import { extractClaimsFromText } from '@/lib/pipeline/text';
 import { analyzeOffer } from '@/lib/pipeline/analyze';
 import { identifyLanguage, translateText, numbersPreserved, type IndicLanguageCode } from '@/lib/sarvam/translate';
-import { wavDurationSec } from '@/lib/sarvam/speech';
 import { basisForSource, buildClaim, claimLabel, deductionLabel } from '@/lib/pipeline/claims';
 import { formatINR } from '@/lib/engine/money';
 
@@ -206,7 +205,7 @@ export async function addEvidence(sessionId: string, input: AddEvidenceInput): P
 
   let claims: Claim[] = [];
   let revision: Revision | null = null;
-  let evidence: EvidenceItem = {
+  const evidence: EvidenceItem = {
     id: evidenceId,
     offerId: input.offerId,
     kind: input.kind,

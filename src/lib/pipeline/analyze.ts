@@ -64,7 +64,7 @@ function deterministicStatus(claims: Claim[], term: TermKey, stayMonths: number)
       else if (r.kind === 'unknown_before_months') effects.add(stayMonths < r.months ? 'unknown' : '0');
       else effects.add('unknown');
     }
-    if (effects.size > 1) return 'conflict' as 'conflict';
+    if (effects.size > 1) return 'conflict';
     if (effects.size === 1) return 'agree';
     return null;
   }
