@@ -25,8 +25,13 @@ export function pairLabelLocal(p: PairOutcome, c: ComparisonResult, t: TFn): str
   if (c.offers.B.scenarios.length > 1 && sb) parts.push(scenarioLabelLocal(sb, t));
   if (parts.length > 0) return parts.join(' · ');
   const stated = t('verdict.scenario.stated');
-  const distinct = [scenarioLabelLocal(sa, t), scenarioLabelLocal(sb, t)].filter((l) => l !== stated);
-  return distinct.length > 0 ? [...new Set(distinct)].join(' · ') : stated;
+  // Both offers have a single reading: name the one that is not the default written/listing baseline
+  // (a selected revision, a message, a spoken promise or your own assumption).
+  const interesting = (s: OfferScenario | undefined) =>
+    !!s && Object.values(s.basisByTerm).some((b) => ['revision', 'user', 'message', 'promise'].includes(b.basis));
+  if (interesting(sa)) return scenarioLabelLocal(sa, t);
+  if (interesting(sb)) return scenarioLabelLocal(sb, t);
+  return stated;
 }
 
 /** Localized duration like "4 months" or "3 months 14 days". */

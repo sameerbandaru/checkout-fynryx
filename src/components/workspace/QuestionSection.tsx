@@ -382,7 +382,7 @@ export function QuestionSection({
                 {!link ? (
                   <>
                     <p className="mt-2 text-[13.5px] leading-relaxed text-ink-2">{t('q.linkBody')}</p>
-                    <Button variant="primary" icon="link" className="mt-3 w-full" onClick={createLink} loading={linkLoading}>
+                    <Button data-testid="create-operator-link" variant="primary" icon="link" className="mt-3 w-full" onClick={createLink} loading={linkLoading}>
                       {t('q.createLink')}
                     </Button>
                     <p className="mt-2 text-[11.5px] text-ink-3">{t('q.linkExpiry')}</p>
@@ -396,7 +396,7 @@ export function QuestionSection({
                       ) : null}
                       <div className="min-w-0 flex-1">
                         <div className="text-[13px] font-medium text-ink">{t('q.linkReady', { name: link.offerName })}</div>
-                        <div className="mt-1 truncate rounded-md border border-rule bg-white px-2 py-1.5 font-mono text-[11.5px] text-ink-2" title={link.url}>
+                        <div data-testid="operator-link-url" className="mt-1 truncate rounded-md border border-rule bg-white px-2 py-1.5 font-mono text-[11.5px] text-ink-2" title={link.url}>
                           {link.url}
                         </div>
                         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -591,7 +591,7 @@ function RepliesPanel({
                     {t('replies.stopRevision')}
                   </Button>
                 ) : (
-                  <Button size="sm" variant="primary" icon="check" onClick={() => onSelectRevision(r.offerId, revision.id)} loading={busy} disabled={r.stale}>
+                  <Button data-testid="reply-use-revision" size="sm" variant="primary" icon="check" onClick={() => onSelectRevision(r.offerId, revision.id)} loading={busy} disabled={r.stale}>
                     {t('replies.useRevision')}
                   </Button>
                 )
@@ -613,6 +613,7 @@ function RepliesPanel({
               ) : null}
               {r.kind === 'vague' || r.kind === 'refusal' ? (
                 <Button
+                  data-testid="reply-ask-again"
                   size="sm"
                   variant="secondary"
                   icon="question"

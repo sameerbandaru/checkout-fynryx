@@ -213,7 +213,7 @@ function OfferCard({
                   <strong>{t('offers.revisionReceived')}</strong> — {pendingRevision.summary}. {t('offers.notApplied')}
                 </span>
               </span>
-              <Button size="sm" variant="primary" onClick={() => onSelectRevision(offerId, pendingRevision.id)} loading={busy}>
+              <Button data-testid="offers-use-revision" size="sm" variant="primary" onClick={() => onSelectRevision(offerId, pendingRevision.id)} loading={busy}>
                 {t('offers.useRevision')}
               </Button>
             </div>
