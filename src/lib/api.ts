@@ -180,6 +180,28 @@ export async function buildSessionView(session: SessionData): Promise<SessionVie
   };
 }
 
+/** UI language requested by the client (?lang=te-IN|hi-IN). English is the default and untranslated. */
+export function langFromRequest(req: NextRequest): 'te-IN' | 'hi-IN' | null {
+  const l = req.nextUrl.searchParams.get('lang');
+  return l === 'te-IN' || l === 'hi-IN' ? l : null;
+}
+
+/**
+ * Builds the client view and, when a non-English UI language is requested, translates the
+ * dynamic display strings (verdict, findings, claim labels, history) with Mayura (cached).
+ */
+export async function viewForRequest(session: SessionData, req: NextRequest): Promise<SessionView> {
+  const view = await buildSessionView(session);
+  const lang = langFromRequest(req);
+  if (!lang) return view;
+  try {
+    const { localizeView } = await import('@/lib/session/localize');
+    return await localizeView(view, lang);
+  } catch {
+    return view;
+  }
+}
+
 /** Removes fields the browser never needs (storage keys, raw operator tokens). */
 export function redactSession(session: SessionData): SessionData {
   const clone: SessionData = JSON.parse(JSON.stringify(session));

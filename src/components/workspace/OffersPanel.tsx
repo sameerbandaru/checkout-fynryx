@@ -7,38 +7,28 @@ import { TERM_KEYS } from '@/lib/engine/types';
 import { valueKey } from '@/lib/engine/cost';
 import { formatDateShort } from '@/lib/engine/dates';
 import { Badge, Button, Card, Eyebrow, Icon, Stamp, langClass } from '../ui';
-import { TERM_LABELS, type DrawerTarget } from './EvidenceDrawer';
+import type { DrawerTarget } from './EvidenceDrawer';
+import { useI18n } from '@/lib/i18n';
+import type { TKey } from '@/lib/i18n';
 
 const TERM_ORDER: TermKey[] = ['rent', 'deposit', 'early_exit_deduction', 'minimum_stay', 'notice_period', 'other_fees'];
 
-function sourceChip(claim: Claim, title?: string): string {
+function sourceChip(claim: Claim, t: (k: TKey, v?: Record<string, string | number>) => string): string {
   const where =
     claim.sourceKind === 'voice'
       ? claim.startSec != null
         ? `0:${String(Math.floor(claim.startSec)).padStart(2, '0')}`
-        : 'audio'
+        : t('offers.where.audio')
       : claim.sourceKind === 'document' || claim.sourceKind === 'revised_offer'
         ? claim.page
           ? `p.${claim.page}`
-          : 'document'
+          : t('offers.where.document')
         : claim.sourceKind === 'listing'
-          ? 'listing'
+          ? t('offers.where.listing')
           : claim.sourceKind === 'operator_reply'
-            ? 'reply'
-            : 'you';
-  const basis =
-    claim.basis === 'promise'
-      ? 'Voice promise'
-      : claim.basis === 'written'
-        ? 'Written'
-        : claim.basis === 'listing'
-          ? 'Listing'
-          : claim.basis === 'message'
-            ? 'Message'
-            : claim.basis === 'revision'
-              ? 'Revised offer'
-              : 'Your assumption';
-  void title;
+            ? t('offers.where.reply')
+            : t('offers.where.you');
+  const basis = t(`offers.basis.${claim.basis}` as TKey);
   return `${basis} · ${where}`;
 }
 
@@ -63,16 +53,17 @@ export function OffersPanel({
   onRename: (offerId: OfferId, name: string) => void;
   busy?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <section id="offers" aria-labelledby="offers-title">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <Eyebrow>What each PG says</Eyebrow>
+          <Eyebrow>{t('offers.eyebrow')}</Eyebrow>
           <h2 id="offers-title" className="mt-1 font-display text-[26px] font-semibold leading-tight sm:text-[30px]" style={{ fontSize: 'clamp(24px, 3vw, 30px)' }}>
-            Every term, tied to its source
+            {t('offers.title')}
           </h2>
         </div>
-        <p className="max-w-sm text-[13px] leading-snug text-ink-3">Tap any term to hear the phrase or see the clause it came from.</p>
+        <p className="max-w-sm text-[13px] leading-snug text-ink-3">{t('offers.hint')}</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         {(['A', 'B'] as const).map((offerId) => (
@@ -119,6 +110,7 @@ function OfferCard({
   busy?: boolean;
 }) {
   const { session } = view;
+  const { t } = useI18n();
   const offer = session.offers[offerId];
   const [editing, setEditing] = React.useState(false);
   const [nameDraft, setNameDraft] = React.useState(offer.name);
@@ -165,14 +157,14 @@ function OfferCard({
                     }}
                     onBlur={submitName}
                     maxLength={60}
-                    aria-label={`Name for PG ${offerId}`}
+                    aria-label={t('offers.rename', { name: `PG ${offerId}` })}
                     className="h-8 min-w-0 flex-1 rounded-md border border-rule-strong bg-white px-2 text-[16px] font-semibold"
                   />
                 </span>
               ) : (
                 <>
                   <h3 className="truncate font-display text-[21px] font-semibold leading-tight">{offer.name}</h3>
-                  <button type="button" aria-label={`Rename ${offer.name}`} onClick={() => { setNameDraft(offer.name); setEditing(true); }} className="rounded p-1 text-ink-3 hover:bg-surface-2 hover:text-ink">
+                  <button type="button" aria-label={t('offers.rename', { name: offer.name })} onClick={() => { setNameDraft(offer.name); setEditing(true); }} className="rounded p-1 text-ink-3 hover:bg-surface-2 hover:text-ink">
                     <Icon name="edit" size={14} />
                   </button>
                 </>
@@ -180,12 +172,12 @@ function OfferCard({
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-ink-3">
               {offer.location ? <span>{offer.location}</span> : null}
-              {offer.synthetic ? <Badge tone="amber">Synthetic</Badge> : null}
+              {offer.synthetic ? <Badge tone="amber">{t('offers.synthetic')}</Badge> : null}
               {conflictTerms.length > 0 ? (
-                <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-stamp">{conflictTerms.length} conflict{conflictTerms.length > 1 ? 's' : ''}</span>
+                <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-stamp">{t('offers.conflicts', { n: conflictTerms.length })}</span>
               ) : null}
               {incompleteTerms.length > 0 && conflictTerms.length === 0 ? (
-                <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-amber">{incompleteTerms.length} missing</span>
+                <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-amber">{t('offers.missing', { n: incompleteTerms.length })}</span>
               ) : null}
             </div>
           </div>
@@ -198,11 +190,11 @@ function OfferCard({
               <span className="flex items-start gap-1.5">
                 <Icon name="file-check" size={15} className="mt-0.5 shrink-0" />
                 <span>
-                  <strong>Using the revised written offer</strong> — {selectedRevision.summary}.
+                  <strong>{t('offers.usingRevision')}</strong> — {selectedRevision.summary}.
                 </span>
               </span>
               <button type="button" onClick={() => onSelectRevision(offerId, null)} disabled={busy} className="shrink-0 font-medium underline underline-offset-2 hover:text-exit">
-                Stop using
+                {t('offers.stopUsing')}
               </button>
             </div>
             {warnings.map((w) => (
@@ -218,11 +210,11 @@ function OfferCard({
               <span className="flex items-start gap-1.5">
                 <Icon name="file-check" size={15} className="mt-0.5 shrink-0" />
                 <span>
-                  <strong>Revised written offer received</strong> — {pendingRevision.summary}. Not applied yet.
+                  <strong>{t('offers.revisionReceived')}</strong> — {pendingRevision.summary}. {t('offers.notApplied')}
                 </span>
               </span>
               <Button size="sm" variant="primary" onClick={() => onSelectRevision(offerId, pendingRevision.id)} loading={busy}>
-                Use this revised offer
+                {t('offers.useRevision')}
               </Button>
             </div>
           </div>
@@ -259,29 +251,29 @@ function OfferCard({
             <div key={term} className="px-4 py-2.5 sm:px-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">{TERM_LABELS[term]}</span>
-                  {hasConflict ? <Stamp tone="stamp" className="!text-[9px] !px-1.5 !py-0.5">Conflict</Stamp> : null}
-                  {resolvedId ? <Badge tone="exit">Your basis</Badge> : null}
-                  {finding?.status === 'incomplete' && !resolvedId ? <Badge tone="amber">Not stated</Badge> : null}
+                  <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">{t(`term.${term}` as TKey)}</span>
+                  {hasConflict ? <Stamp tone="stamp" className="!text-[9px] !px-1.5 !py-0.5">{t('offers.conflict')}</Stamp> : null}
+                  {resolvedId ? <Badge tone="exit">{t('offers.yourBasis')}</Badge> : null}
+                  {finding?.status === 'incomplete' && !resolvedId ? <Badge tone="amber">{t('offers.notStated')}</Badge> : null}
                 </div>
                 {!isMissing && all.length > (resolvedId ? 1 : rows.length) ? (
                   <button type="button" onClick={() => onOpenEvidence({ offerId, term })} className="font-mono text-[10px] uppercase tracking-[0.08em] text-carbon underline underline-offset-2 hover:text-carbon-2">
-                    All sources
+                    {t('offers.allSources')}
                   </button>
                 ) : null}
               </div>
 
               {isMissing ? (
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[14px] text-ink-3">Not stated in the evidence yet.</span>
+                  <span className="text-[14px] text-ink-3">{t('offers.notStatedYet')}</span>
                   <div className="flex gap-1.5">
                     {term === 'other_fees' ? (
                       <Button size="sm" variant="secondary" onClick={() => onAssumeNoFees(offerId)} disabled={busy}>
-                        Assume none
+                        {t('offers.assumeNone')}
                       </Button>
                     ) : null}
                     <Button size="sm" variant="ghost" icon="edit" onClick={() => onCorrect(offerId, term)}>
-                      Enter
+                      {t('offers.enter')}
                     </Button>
                   </div>
                 </div>
@@ -298,9 +290,9 @@ function OfferCard({
                         <span className={`block text-[14.5px] font-medium leading-snug text-ink ${langClass(claim.language)}`}>{claim.label}</span>
                         <span className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink-3">
                           <span className={claim.basis === 'promise' ? 'text-stamp' : claim.basis === 'revision' ? 'text-exit' : claim.basis === 'user' ? 'text-amber' : 'text-carbon'}>
-                            {sourceChip(claim)}
+                            {sourceChip(claim, t)}
                           </span>
-                          {claim.lowConfidence ? <span className="text-amber">· check confidence</span> : null}
+                          {claim.lowConfidence ? <span className="text-amber">· {t('offers.checkConfidence')}</span> : null}
                         </span>
                       </span>
                       <Icon name="chevron-right" size={16} className="shrink-0 text-ink-3 group-hover:text-ink" />
@@ -316,10 +308,10 @@ function OfferCard({
       {/* Footer */}
       <div className="flex items-center justify-between gap-2 border-t border-rule bg-surface-2/50 px-4 py-2.5 sm:px-5">
         <Button size="sm" variant="secondary" icon="plus" onClick={() => onAddEvidence(offerId)}>
-          Add evidence
+          {t('offers.addEvidence')}
         </Button>
         <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-3">
-          {session.evidence.filter((e) => e.offerId === offerId).length} source{session.evidence.filter((e) => e.offerId === offerId).length === 1 ? '' : 's'} on record
+          {t('offers.sourcesOnRecord', { n: session.evidence.filter((e) => e.offerId === offerId).length })}
         </span>
       </div>
     </Card>

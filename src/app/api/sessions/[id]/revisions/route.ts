@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { buildSessionView, checkOrigin, errorResponse, handleError, json, readJsonBody, requireSession } from '@/lib/api';
+import { viewForRequest, checkOrigin, errorResponse, handleError, json, readJsonBody, requireSession } from '@/lib/api';
 import { selectRevision } from '@/lib/session/service';
 
 export const runtime = 'nodejs';
@@ -14,7 +14,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     const body = await readJsonBody<{ offerId?: string; revisionId?: string | null }>(req);
     if (body.offerId !== 'A' && body.offerId !== 'B') return errorResponse(400, 'invalid', 'Unknown offer.');
     const session = await selectRevision(id, body.offerId, body.revisionId ?? null);
-    return json(await buildSessionView(session));
+    return json(await viewForRequest(session, req));
   } catch (e) {
     return handleError(e);
   }

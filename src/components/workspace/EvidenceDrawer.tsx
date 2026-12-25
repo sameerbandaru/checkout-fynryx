@@ -5,6 +5,8 @@ import type { Claim, OfferId, TermKey } from '@/lib/engine/types';
 import type { SessionViewData } from '@/lib/client/types';
 import { Badge, Button, Icon, Sheet, Stamp, langClass } from '../ui';
 import { TranscriptPlayer } from './TranscriptPlayer';
+import { useI18n } from '@/lib/i18n';
+import type { TKey } from '@/lib/i18n';
 import { DocumentViewer } from './DocumentViewer';
 
 export const TERM_LABELS: Record<TermKey, string> = {
@@ -59,6 +61,9 @@ export function EvidenceDrawer({
   busy?: boolean;
 }) {
   const { session, comparison } = view;
+  const { t } = useI18n();
+  const termLabel = (term: TermKey) => t(`term.${term}` as TKey);
+  const statusLabel = (status: string) => t(`drawer.status.${status}` as TKey);
   const offer = target ? session.offers[target.offerId] : null;
   const claims = React.useMemo(() => {
     if (!target) return [];
@@ -102,8 +107,8 @@ export function EvidenceDrawer({
               PG {target.offerId} · {offer.name}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-2">
-              <span className="font-display text-[22px] font-semibold leading-tight">{TERM_LABELS[target.term]}</span>
-              {finding ? <Stamp tone={STATUS_STAMP[finding.status].tone} flat>{STATUS_STAMP[finding.status].label}</Stamp> : null}
+              <span className="font-display text-[22px] font-semibold leading-tight">{termLabel(target.term)}</span>
+              {finding ? <Stamp tone={STATUS_STAMP[finding.status].tone} flat>{statusLabel(finding.status)}</Stamp> : null}
             </div>
           </div>
         ) : (
@@ -115,16 +120,16 @@ export function EvidenceDrawer({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="sm" icon="edit" onClick={() => onCorrect(target.offerId, target.term)}>
-                Correct this term
+                {t('drawer.correctTerm')}
               </Button>
               {resolution ? (
                 <Button variant="ghost" size="sm" icon="rotate" onClick={() => onRevert(target.offerId, target.term)} loading={busy}>
-                  Revert to evidence
+                  {t('drawer.revert')}
                 </Button>
               ) : null}
             </div>
             <Button variant="ghost" size="sm" onClick={onClose}>
-              Close
+              {t('drawer.close')}
             </Button>
           </div>
         ) : null
@@ -150,20 +155,20 @@ export function EvidenceDrawer({
                   {finding.prism ? (
                     <div className="mt-2.5">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-2">
-                        <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-3">Sarvam Prism signal</span>
+                        <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-3">{t('drawer.prismSignal')}</span>
                         {Object.entries(finding.prism.probabilities)
                           .sort((a, b) => b[1] - a[1])
                           .slice(0, 3)
                           .map(([k, v]) => (
                             <span key={k} className="inline-flex items-center gap-1.5">
                               <span className={`inline-block h-1.5 w-6 rounded-full ${k === 'conflict' ? 'bg-stamp' : 'bg-carbon'}`} style={{ opacity: 0.35 + 0.65 * v }} />
-                              <span className="capitalize">{k.replace('_', ' ')}</span>
+                              <span>{t(`drawer.prob.${k}` as TKey)}</span>
                               <span className="tnum font-mono text-ink">{Math.round(v * 100)}%</span>
                             </span>
                           ))}
                       </div>
                       <p className="mt-1 text-[11.5px] leading-snug text-ink-3">
-                        A calibrated probability from Sarvam Prism — a signal for this reading, not proof of what the operator will do. The money is calculated by the app, not the model.
+                        {t('drawer.prismNote')}
                       </p>
                     </div>
                   ) : null}
@@ -175,15 +180,15 @@ export function EvidenceDrawer({
           {resolution ? (
             <div className="flex items-center gap-2 rounded-lg border border-exit/25 bg-exit-tint/50 px-3 py-2 text-[13px] text-exit-2">
               <Icon name="check" size={15} />
-              You chose one source as the basis for this term. The other evidence is kept below and can be restored.
+              {t('drawer.chooseNote')}
             </div>
           ) : null}
 
           {claims.length === 0 ? (
             <div className="rounded-xl border border-dashed border-rule-strong bg-surface-2/50 px-4 py-6 text-center">
-              <p className="text-[15px] text-ink-2">No source states this term yet.</p>
+              <p className="text-[15px] text-ink-2">{t('drawer.noSource')}</p>
               <Button variant="secondary" size="sm" icon="edit" className="mt-3" onClick={() => onCorrect(target.offerId, target.term)}>
-                Enter it yourself
+                {t('drawer.enterYourself')}
               </Button>
             </div>
           ) : null}
@@ -200,23 +205,23 @@ export function EvidenceDrawer({
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-4 py-2.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge tone={badge.tone}>{badge.label}</Badge>
-                    {ev ? <span className="text-[12.5px] text-ink-2">{ev.title}</span> : <span className="text-[12.5px] text-ink-2">Entered by you</span>}
+                    {ev ? <span className="text-[12.5px] text-ink-2">{ev.title}</span> : <span className="text-[12.5px] text-ink-2">{t('drawer.enteredByYou')}</span>}
                   </div>
                   <div className="flex items-center gap-1.5">
-                    {inUse ? <Badge tone="exit" icon="check">In use</Badge> : <Badge tone="neutral">Not in use</Badge>}
-                    {claim.lowConfidence ? <Badge tone="amber" icon="alert">Check this</Badge> : null}
+                    {inUse ? <Badge tone="exit" icon="check">{t('drawer.inUse')}</Badge> : <Badge tone="neutral">{t('drawer.notInUse')}</Badge>}
+                    {claim.lowConfidence ? <Badge tone="amber" icon="alert">{t('drawer.checkThis')}</Badge> : null}
                   </div>
                 </div>
 
                 <div className="space-y-3 px-4 py-3.5">
                   {claim.scope && (claim.scope.checkIn || claim.scope.maxMonths) ? (
                     <div className="rounded-lg bg-carbon-tint/60 px-3 py-2 text-[12.5px] text-carbon-2">
-                      <strong>Scope:</strong>{' '}
+                      <strong>{t('drawer.scopeLabel')}</strong>{' '}
                       {claim.scope.checkIn && claim.scope.checkOut
-                        ? `applies only to a stay from ${claim.scope.checkIn} to ${claim.scope.checkOut}`
+                        ? t('drawer.scopeStay', { from: claim.scope.checkIn, to: claim.scope.checkOut })
                         : claim.scope.maxMonths
-                          ? `applies to stays up to ${claim.scope.maxMonths} months`
-                          : 'limited scope'}
+                          ? t('drawer.scopeMax', { n: claim.scope.maxMonths })
+                          : t('drawer.scopeLimited')}
                       {claim.scope.note ? ` — ${claim.scope.note}` : ''}
                     </div>
                   ) : null}
@@ -254,7 +259,7 @@ export function EvidenceDrawer({
                     <QuoteFromText text={ev.text} quote={claim.quote} translation={ev.textTranslation} language={ev.language} />
                   ) : (
                     <div className="rounded-lg border border-rule bg-surface-2 px-3 py-2.5 text-[13.5px] text-ink-2">
-                      <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-3">Your note</span>
+                      <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-3">{t('drawer.yourNote')}</span>
                       <p className="mt-1">{claim.quote}</p>
                     </div>
                   )}
@@ -269,18 +274,28 @@ export function EvidenceDrawer({
                       </blockquote>
                     ) : null}
                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-3">
-                      <span>Confidence {Math.round(claim.confidence * 100)}%</span>
-                      {claim.page ? <span>Page {claim.page}</span> : null}
-                      {claim.startSec !== null && claim.startSec !== undefined ? <span>Audio {claim.startSec.toFixed(1)}s–{(claim.endSec ?? claim.startSec).toFixed(1)}s</span> : null}
-                      {claim.extractedBy ? <span>{claim.extractedBy === 'user' ? 'Entered by you' : claim.extractedBy === 'document-ai' ? 'Document AI' : claim.extractedBy === 'operator-reply' ? 'From reply' : 'Sarvam 105B'}</span> : null}
+                      <span>{t('drawer.confidence', { p: Math.round(claim.confidence * 100) })}</span>
+                      {claim.page ? <span>{t('drawer.page', { n: claim.page })}</span> : null}
+                      {claim.startSec !== null && claim.startSec !== undefined ? <span>{t('drawer.audio', { a: claim.startSec.toFixed(1), b: (claim.endSec ?? claim.startSec).toFixed(1) })}</span> : null}
+                      {claim.extractedBy ? (
+                        <span>
+                          {claim.extractedBy === 'user'
+                            ? t('drawer.enteredByYou')
+                            : claim.extractedBy === 'document-ai'
+                              ? t('drawer.extractedBy.document')
+                              : claim.extractedBy === 'operator-reply'
+                                ? t('drawer.extractedBy.reply')
+                                : t('drawer.extractedBy.sarvam')}
+                        </span>
+                      ) : null}
                     </div>
                   </div>
 
                   {isRevision && revision && !revisionSelected ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-exit/25 bg-exit-tint/50 px-3 py-2.5 text-[13px] text-exit-2">
-                      <span>This revised written offer has not been applied to the comparison.</span>
+                      <span>{t('drawer.revisionNotApplied')}</span>
                       <Button variant="primary" size="sm" onClick={() => onSelectRevision(target.offerId, revision.id)} loading={busy}>
-                        Use this revised offer
+                        {t('drawer.useRevision')}
                       </Button>
                     </div>
                   ) : null}
@@ -288,11 +303,11 @@ export function EvidenceDrawer({
                   <div className="flex flex-wrap gap-2 pt-0.5">
                     {!resolution && claims.length > 1 && !inUse ? (
                       <Button variant="secondary" size="sm" icon="check" onClick={() => onChooseClaim(target.offerId, target.term, claim.id)} loading={busy}>
-                        Use this as the basis
+                        {t('drawer.useAsBasis')}
                       </Button>
                     ) : null}
                     {!resolution && claims.length > 1 && inUse ? (
-                      <span className="text-[12px] text-ink-3">One of the readings in the comparison. Choose one source to settle it.</span>
+                      <span className="text-[12px] text-ink-3">{t('drawer.oneOfReadings')}</span>
                     ) : null}
                   </div>
                 </div>
@@ -300,9 +315,7 @@ export function EvidenceDrawer({
             );
           })}
 
-          <p className="text-[12px] leading-relaxed text-ink-3">
-            Quotes are verified against the source before they are shown. Original audio and documents stay private to this browser session; operator links never include them.
-          </p>
+          <p className="text-[12px] leading-relaxed text-ink-3">{t('drawer.footerNote')}</p>
         </div>
       ) : null}
     </Sheet>
@@ -310,6 +323,7 @@ export function EvidenceDrawer({
 }
 
 function QuoteFromText({ text, quote, translation, language }: { text: string; quote: string; translation?: string; language?: string }) {
+  const { t } = useI18n();
   const idx = React.useMemo(() => {
     const direct = text.indexOf(quote);
     if (direct >= 0) return direct;
@@ -322,7 +336,7 @@ function QuoteFromText({ text, quote, translation, language }: { text: string; q
   const after = idx >= 0 ? text.slice(idx + quote.length) : '';
   return (
     <div className="rounded-xl border border-rule bg-white px-4 py-3.5">
-      <div className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">From the pasted text</div>
+      <div className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">{t('drawer.fromPasted')}</div>
       <p className={`whitespace-pre-wrap text-[14.5px] leading-relaxed text-ink-2 ${langClass(language)}`} lang={language?.startsWith('te') ? 'te' : language?.startsWith('hi') ? 'hi' : undefined}>
         {before}
         <mark className="rounded-sm bg-amber-tint px-0.5 text-ink decoration-amber decoration-2 underline-offset-4">{hit}</mark>
@@ -330,7 +344,7 @@ function QuoteFromText({ text, quote, translation, language }: { text: string; q
       </p>
       {translation ? (
         <details className="mt-2 text-[13px] text-ink-2">
-          <summary className="cursor-pointer font-medium text-carbon">Show English translation</summary>
+          <summary className="cursor-pointer font-medium text-carbon">{t('player.showTranslation')}</summary>
           <p className="mt-1.5 whitespace-pre-wrap leading-relaxed">{translation}</p>
         </details>
       ) : null}

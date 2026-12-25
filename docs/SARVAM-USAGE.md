@@ -40,6 +40,9 @@ These are from real calls during development (`tests/live-sarvam.test.ts`, `test
 **Mayura v1**
 - Question translation into Telugu was faithful and preserved ₹10,000; it dropped a parenthetical “(4 months)” once — our `numbersPreserved` check flagged it, so the English question template was simplified (the dates already carry the duration). Dates are reordered naturally (e.g. “2027 జనవరి 1వ తేదీన”).
 - Spoken summaries translate cleanly; numbers preserved in all tested cases.
+- **Two findings from localizing the UI with Mayura:**
+  - *Line-count batching is unreliable.* Joining several strings with newlines in one request sometimes produced a different number of lines back (merged/split), which mis-mapped labels in our cache. We now translate one string per call (six in parallel, cached per language). Correctness over call count — strings are short and cost is negligible.
+  - *Digits are sometimes rendered as words* (“Notice period: 30 days” → “పరిశీలన కాలం: ముప్పై రోజులు”, “₹10,000” → “పదివేల రూపాయలు”), even with `numerals_format: 'international'`. Our number-preservation check rejects those lines and keeps the English original, so a translated screen never shows an unverified amount.
 
 **Sarvam 105B**
 - With default settings, thinking tokens consumed a 1,500-token budget and returned empty `content` (768 reasoning tokens of 806 completion tokens). **Fix:** send `reasoning_effort: 'none'` for structured extraction/classification — fast (≈0.1–1 s), deterministic JSON.

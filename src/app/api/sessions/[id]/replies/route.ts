@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { buildSessionView, checkOrigin, errorResponse, handleError, json, rateLimit, readJsonBody, requireSession } from '@/lib/api';
+import { viewForRequest, checkOrigin, errorResponse, handleError, json, rateLimit, readJsonBody, requireSession } from '@/lib/api';
 import { submitOperatorReply } from '@/lib/session/operator';
 import { loadSession } from '@/lib/session/service';
 
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       ...(body.offerId ? { offerId: body.offerId } : {}),
     } as Parameters<typeof submitOperatorReply>[0]);
     const fresh = await loadSession(id);
-    return json({ reply: res.reply, stale: res.stale, warnings: res.warnings, view: fresh ? await buildSessionView(fresh) : null }, { status: 201 });
+    return json({ reply: res.reply, stale: res.stale, warnings: res.warnings, view: fresh ? await viewForRequest(fresh, req) : null }, { status: 201 });
   } catch (e) {
     return handleError(e);
   }

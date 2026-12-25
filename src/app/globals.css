@@ -51,18 +51,17 @@ html {
 body {
   background-color: var(--color-paper);
   color: var(--color-ink);
-  font-family: var(--font-sans);
+  /* Latin text uses IBM Plex; Telugu and Devanagari glyphs fall back to Noto automatically. */
+  font-family: var(--font-plex), var(--font-noto-telugu), var(--font-noto-devanagari), system-ui, sans-serif;
   font-feature-settings: "ss01" on;
   -webkit-font-smoothing: antialiased;
 }
 
 :lang(te) {
-  font-family: var(--font-telugu);
-  line-height: 1.75;
+  line-height: 1.8;
 }
 :lang(hi) {
-  font-family: var(--font-devanagari);
-  line-height: 1.75;
+  line-height: 1.8;
 }
 
 ::selection {

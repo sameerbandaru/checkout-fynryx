@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Icon } from '../ui';
+import { useI18n } from '@/lib/i18n';
 
 /**
  * Shows the original document page with the region Document AI cited for this claim.
@@ -24,6 +25,7 @@ export function DocumentViewer({
   bbox?: [number, number, number, number] | null;
   title?: string;
 }) {
+  const { t } = useI18n();
   const src = `/api/sessions/${sessionId}/media/${evidenceId}`;
   const isPdf = (mime ?? '').toLowerCase().includes('pdf');
   const [zoomed, setZoomed] = React.useState(false);
@@ -101,8 +103,8 @@ export function DocumentViewer({
       <div className="flex items-center justify-between gap-2 border-b border-rule bg-surface-2/70 px-3 py-2">
         <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">
           <Icon name="doc" size={14} />
-          <span>{isPdf ? `Page ${pdfPage} of ${pdfPages}` : 'Original document'}</span>
-          {box ? <span className="text-carbon">· highlight from Document AI</span> : null}
+          <span>{isPdf ? t('doc.pageOf', { n: pdfPage, total: pdfPages }) : t('doc.originalDocument')}</span>
+          {box ? <span className="text-carbon">· {t('doc.highlight')}</span> : null}
         </div>
         <div className="flex items-center gap-1.5">
           {box ? (
@@ -112,12 +114,12 @@ export function DocumentViewer({
               className="inline-flex h-8 items-center gap-1 rounded-lg border border-rule bg-white px-2 text-[12px] font-medium text-ink-2 hover:border-ink hover:text-ink"
             >
               <Icon name="eye" size={14} />
-              {zoomed ? 'Fit page' : 'Zoom to clause'}
+              {zoomed ? t('doc.fitPage') : t('doc.zoomToClause')}
             </button>
           ) : null}
           <a href={src} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg border border-rule bg-white px-2 text-[12px] font-medium text-ink-2 hover:border-ink hover:text-ink">
             <Icon name="external" size={13} />
-            Original
+            {t('doc.original')}
           </a>
         </div>
       </div>
@@ -125,11 +127,11 @@ export function DocumentViewer({
       {isPdf && pdfPages > 1 ? (
         <div className="flex items-center justify-center gap-2 border-b border-rule bg-white px-3 py-1.5 text-[12.5px]">
           <button type="button" disabled={pdfPage <= 1} onClick={() => setPdfPage((p) => p - 1)} className="rounded px-2 py-1 text-ink-2 hover:bg-surface-2 disabled:opacity-30">
-            ← Previous
+            ← {t('doc.previous')}
           </button>
           <span className="font-mono text-ink-3">{pdfPage} / {pdfPages}</span>
           <button type="button" disabled={pdfPage >= pdfPages} onClick={() => setPdfPage((p) => p + 1)} className="rounded px-2 py-1 text-ink-2 hover:bg-surface-2 disabled:opacity-30">
-            Next →
+            {t('doc.next')} →
           </button>
         </div>
       ) : null}
@@ -144,14 +146,14 @@ export function DocumentViewer({
             <>
               {pdfState === 'loading' ? (
                 <div className="flex h-72 items-center justify-center gap-2 p-10 text-sm text-ink-2">
-                  <Icon name="doc" size={16} /> Rendering PDF page…
+                  <Icon name="doc" size={16} /> {t('doc.rendering')}
                 </div>
               ) : null}
               {pdfState === 'error' ? (
                 <div className="p-6 text-sm text-ink-2">
-                  This PDF could not be previewed in the browser.{' '}
+                  {t('doc.pdfError')}{' '}
                   <a className="font-medium text-carbon underline" href={src} target="_blank" rel="noreferrer">
-                    Open the original PDF
+                    {t('doc.openPdf')}
                   </a>
                   .
                 </div>
@@ -172,7 +174,7 @@ export function DocumentViewer({
         </div>
       </div>
       <div className="border-t border-rule bg-surface-2/50 px-3 py-2 text-[11.5px] leading-snug text-ink-3">
-        {box ? 'The highlighted region is where Document AI found this wording on the page. The full page is shown unedited.' : 'No region was reported for this field, so the whole page is shown.'}
+        {box ? t('doc.regionNote') : t('doc.noRegionNote')}
       </div>
     </div>
   );

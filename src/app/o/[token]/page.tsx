@@ -6,6 +6,7 @@ import { ApiError, apiFetch } from '@/lib/client/api';
 import { Wordmark } from '@/components/SiteHeader';
 import { Badge, Button, Card, Eyebrow, Icon, Spinner, Stamp, textareaClass } from '@/components/ui';
 import { formatDateShort } from '@/lib/engine/dates';
+import { translate, type TKey, type UiLang } from '@/lib/i18n';
 
 interface OperatorViewData {
   offerName: string;
@@ -44,6 +45,9 @@ export default function OperatorPage() {
   const [showEnglish, setShowEnglish] = React.useState(false);
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
   const idemRef = React.useRef<Record<string, string>>({});
+  // The operator page speaks the language the question was sent in.
+  const uiLang: UiLang = view?.language === 'hi-IN' ? 'hi' : view?.language === 'en-IN' ? 'en' : 'te';
+  const tr = (key: TKey, vars?: Record<string, string | number>) => translate(uiLang, key, vars);
 
   const load = React.useCallback(() => {
     setLoading(true);
@@ -81,7 +85,7 @@ export default function OperatorPage() {
       setShowForm(false);
       load();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : 'Could not send your reply. Please try again.');
+      setFormError(err instanceof ApiError ? err.message : tr('operator.errorGeneric'));
     } finally {
       setBusy(null);
     }
@@ -90,7 +94,7 @@ export default function OperatorPage() {
   async function submitFile(e: React.FormEvent) {
     e.preventDefault();
     if (!file) {
-      setFormError('Choose a photo or PDF of the revised written offer.');
+      setFormError(tr('operator.chooseDoc'));
       return;
     }
     setBusy('file');
@@ -106,7 +110,7 @@ export default function OperatorPage() {
       setShowForm(false);
       load();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : 'Could not send the document. Please try again.');
+      setFormError(err instanceof ApiError ? err.message : tr('operator.errorDoc'));
     } finally {
       setBusy(null);
     }
@@ -121,7 +125,7 @@ export default function OperatorPage() {
       setShowForm(false);
       load();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : 'Could not send the sample offer.');
+      setFormError(err instanceof ApiError ? err.message : tr('operator.errorSample'));
     } finally {
       setBusy(null);
     }
@@ -142,7 +146,7 @@ export default function OperatorPage() {
       await audio.play();
     } catch {
       setListening(false);
-      setFormError('Spoken playback is unavailable right now.');
+      setFormError(tr('operator.audioError'));
     }
   }
 
@@ -151,7 +155,7 @@ export default function OperatorPage() {
       <header className="border-b border-rule bg-paper/90">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <Wordmark />
-          <Badge tone="carbon" icon="shield">PG operator view</Badge>
+          <Badge tone="carbon" icon="shield">{tr('operator.badge')}</Badge>
         </div>
       </header>
 
@@ -159,47 +163,47 @@ export default function OperatorPage() {
         {loading && !view ? (
           <div className="flex flex-col items-center py-20 text-ink-2">
             <Spinner size={24} />
-            <p className="mt-3 text-[14px]">Opening the question…</p>
+            <p className="mt-3 text-[14px]">{tr('operator.loading')}</p>
           </div>
         ) : error && !view ? (
           <Card className="p-6 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-rule bg-surface-2">
               <Icon name="lock" size={22} className="text-ink-2" />
             </div>
-            <h1 className="mt-3 font-display text-[24px] font-semibold">This link isn’t valid</h1>
+            <h1 className="mt-3 font-display text-[24px] font-semibold">{tr('operator.invalidTitle')}</h1>
             <p className="mt-2 text-[14.5px] leading-relaxed text-ink-2">{error}</p>
-            <p className="mt-1 text-[13px] text-ink-3">Ask the student to send you a new link.</p>
+            <p className="mt-1 text-[13px] text-ink-3">{tr('operator.invalidAsk')}</p>
           </Card>
         ) : view ? (
           <>
             <Card className="overflow-hidden">
               <div className="border-b border-rule bg-surface-2/60 px-5 py-4 sm:px-7">
-                <Eyebrow>A student asked about your PG</Eyebrow>
+                <Eyebrow>{tr('operator.eyebrow')}</Eyebrow>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <h1 className="font-display text-[26px] font-semibold leading-tight sm:text-[30px]">{view.offerName}</h1>
-                  {view.synthetic ? <Badge tone="amber">Synthetic sample</Badge> : null}
-                  {view.expired ? <Stamp tone="amber" flat>Expired</Stamp> : view.answered ? <Stamp tone="exit" flat>Answered</Stamp> : <Stamp tone="amber" flat>Waiting for reply</Stamp>}
+                  {view.synthetic ? <Badge tone="amber">{tr('verdict.synthetic')}</Badge> : null}
+                  {view.expired ? <Stamp tone="amber" flat>{tr('operator.expired')}</Stamp> : view.answered ? <Stamp tone="exit" flat>{tr('operator.answered')}</Stamp> : <Stamp tone="amber" flat>{tr('operator.waiting')}</Stamp>}
                 </div>
-                <p className="mt-1 font-mono text-[12px] text-ink-2">Stay asked about: {view.stayText}</p>
+                <p className="mt-1 font-mono text-[12px] text-ink-2">{tr('operator.stayAsked', { stay: view.stayText })}</p>
               </div>
 
               <div className="px-5 py-5 sm:px-7 sm:py-6">
-                <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">The question</div>
-                <p lang={view.language === 'te-IN' ? 'te' : view.language === 'hi-IN' ? 'hi' : 'en'} className={`mt-2 text-[21px] font-medium leading-[1.65] text-ink sm:text-[24px] ${langFont(view.language)}`}>
+                <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">{tr('operator.theQuestion')}</div>
+                <p data-testid="operator-question" lang={view.language === 'te-IN' ? 'te' : view.language === 'hi-IN' ? 'hi' : 'en'} className={`mt-2 text-[21px] font-medium leading-[1.65] text-ink sm:text-[24px] ${langFont(view.language)}`}>
                   {view.questionLocal}
                 </p>
                 {view.language !== 'en-IN' ? (
                   <div className="mt-3 border-t border-dashed border-rule pt-3">
                     <button type="button" onClick={() => setShowEnglish((v) => !v)} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-carbon hover:text-carbon-2">
                       <Icon name={showEnglish ? 'chevron-down' : 'chevron-right'} size={14} />
-                      {showEnglish ? 'Hide English version' : 'Show English version'}
+                      {showEnglish ? tr('operator.hideEnglish') : tr('operator.showEnglish')}
                     </button>
                     {showEnglish ? <p className="mt-1.5 text-[14px] leading-relaxed text-ink-2">{view.questionEnglish}</p> : null}
                   </div>
                 ) : null}
                 <div className="mt-3">
                   <Button size="sm" variant="secondary" icon="speaker" onClick={listen} loading={listening}>
-                    Listen to the question
+                    {tr('operator.listen')}
                   </Button>
                 </div>
               </div>
@@ -210,44 +214,45 @@ export default function OperatorPage() {
                 <div className="flex items-start gap-2.5 text-[14.5px] leading-relaxed text-amber">
                   <Icon name="clock" size={18} className="mt-0.5 shrink-0" />
                   <div>
-                    <strong>This link has expired.</strong> It was valid until {new Date(view.expiresAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Ask the student to send a new link if you still want to reply.
+                    <strong>{tr('operator.expiredTitle')}</strong>
+                    {tr('operator.expiredBody', { date: new Date(view.expiresAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}
                   </div>
                 </div>
               </Card>
             ) : (
               <>
                 {done || view.answered ? (
-                  <Card className={`mt-5 p-5 ${done ? 'border-exit/30 bg-exit-tint/50' : ''}`}>
+                  <Card data-testid="operator-sent" className={`mt-5 p-5 ${done ? 'border-exit/30 bg-exit-tint/50' : ''}`}>
                     <div className="flex items-start gap-2.5">
                       <Icon name="check" size={19} className="mt-0.5 shrink-0 text-exit" />
                       <div className="min-w-0 flex-1">
                         {done ? (
                           <>
-                            <div className="font-display text-[19px] font-semibold leading-tight">Reply sent to the student</div>
+                            <div className="font-display text-[19px] font-semibold leading-tight">{tr('operator.sentTitle')}</div>
                             <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2">
                               {done.kind === 'revised_offer'
-                                ? 'Your revised written offer was received. The student can now choose to use it as the comparison basis.'
+                                ? tr('operator.sentRevision')
                                 : done.kind === 'specific_claim'
-                                  ? 'Your reply was recorded as a specific claim. The student will see it as an additional scenario, not as a written term.'
+                                  ? tr('operator.sentClaim')
                                   : done.kind === 'vague'
-                                    ? 'Your reply was recorded, but it does not state a deduction amount — the student’s comparison is unchanged. A specific rupee figure or a revised written offer will help them decide.'
-                                    : 'Your reply was recorded and the student can see it.'}
+                                    ? tr('operator.sentVague')
+                                    : tr('operator.sentOther')}
                             </p>
                           </>
                         ) : (
                           <>
-                            <div className="font-display text-[19px] font-semibold leading-tight">You have already replied</div>
+                            <div className="font-display text-[19px] font-semibold leading-tight">{tr('operator.alreadyTitle')}</div>
                             {view.reply ? (
                               <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2">
-                                “{view.reply.text}” — sent {new Date(view.reply.receivedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.
+                                {tr('operator.alreadyBody', { text: view.reply.text, date: new Date(view.reply.receivedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}
                               </p>
                             ) : null}
-                            <p className="mt-1 text-[13px] text-ink-3">You can send an updated reply below; the latest one is shown to the student.</p>
+                            <p className="mt-1 text-[13px] text-ink-3">{tr('operator.alreadyNote')}</p>
                           </>
                         )}
                         {!showForm ? (
                           <Button size="sm" variant="secondary" className="mt-3" onClick={() => { setShowForm(true); setDone(null); }}>
-                            Send another reply
+                            {tr('operator.sendAnother')}
                           </Button>
                         ) : null}
                       </div>
@@ -261,26 +266,25 @@ export default function OperatorPage() {
                     <Card className="p-5">
                       <form onSubmit={submitText} className="space-y-3">
                         <div>
-                          <h2 className="font-display text-[20px] font-semibold leading-tight">Reply in writing</h2>
-                          <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2">
-                            Type your answer in Telugu, Hindi or English. If you can, state the exact amount that will be deducted from the deposit — a vague reassurance will not change the student’s comparison.
-                          </p>
+                          <h2 className="font-display text-[20px] font-semibold leading-tight">{tr('operator.replyTitle')}</h2>
+                          <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2">{tr('operator.replyBody')}</p>
                         </div>
                         <label className="block">
-                          <span className="sr-only">Your reply</span>
+                          <span className="sr-only">{tr('operator.replyAria')}</span>
                           <textarea
+                            data-testid="operator-reply"
                             value={text}
                             onChange={(e) => setText(e.target.value)}
                             rows={4}
                             maxLength={4000}
-                            placeholder="e.g. ₹2,500 will be deducted from the deposit if you leave on 1 May 2027 after giving notice."
+                            placeholder={tr('operator.replyPlaceholder')}
                             className={textareaClass}
                           />
                         </label>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11.5px] text-ink-3">Only the student sees your reply.</span>
-                          <Button type="submit" variant="primary" icon="arrow-right" loading={busy === 'text'} disabled={!text.trim() || busy !== null}>
-                            Send reply
+                          <span className="text-[11.5px] text-ink-3">{tr('operator.onlyStudent')}</span>
+                          <Button data-testid="operator-send-reply" type="submit" variant="primary" icon="arrow-right" loading={busy === 'text'} disabled={!text.trim() || busy !== null}>
+                            {tr('operator.sendReply')}
                           </Button>
                         </div>
                       </form>
@@ -290,32 +294,28 @@ export default function OperatorPage() {
                     <Card className="p-5">
                       <form onSubmit={submitFile} className="space-y-3">
                         <div>
-                          <h2 className="font-display text-[20px] font-semibold leading-tight">Send a revised written offer</h2>
-                          <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2">
-                            A photo or PDF of a signed note that replaces the early-exit clause for this stay. The student can then choose to use it as the basis for their comparison. The original agreement stays on record.
-                          </p>
+                          <h2 className="font-display text-[20px] font-semibold leading-tight">{tr('operator.revisionTitle')}</h2>
+                          <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2">{tr('operator.revisionBody')}</p>
                         </div>
                         <input
                           type="file"
                           accept="image/png,image/jpeg,image/webp,application/pdf,.pdf,.png,.jpg,.jpeg,.webp"
                           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                           className="block w-full cursor-pointer rounded-lg border border-rule-strong bg-white p-2 text-[13.5px] file:mr-3 file:rounded-md file:border-0 file:bg-ink file:px-3 file:py-1.5 file:text-[13px] file:font-medium file:text-paper"
-                          aria-label="Revised written offer file"
+                          aria-label={tr('operator.revisedOfferAria')}
                         />
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-[11.5px] text-ink-3">Photo (JPG/PNG) or PDF · up to 15 MB. It should state the stay dates and the amount.</span>
+                          <span className="text-[11.5px] text-ink-3">{tr('operator.revisionHint')}</span>
                           <Button type="submit" variant="secondary" icon="file-check" loading={busy === 'file'} disabled={!file || busy !== null}>
-                            Send revised offer
+                            {tr('operator.sendRevision')}
                           </Button>
                         </div>
                       </form>
                       {view.synthetic ? (
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-amber/50 bg-amber-tint/50 px-3 py-2.5">
-                          <span className="text-[12.5px] leading-snug text-amber">
-                            <strong>Sample only:</strong> attach the synthetic revised offer (₹2,500 deduction, valid 1 Jan → 1 May 2027).
-                          </span>
-                          <Button size="sm" variant="stamp" icon="file-check" onClick={sendSampleRevision} loading={busy === 'sample'} disabled={busy !== null}>
-                            Use sample revised offer
+                          <span className="text-[12.5px] leading-snug text-amber">{tr('operator.sampleOnly')}</span>
+                          <Button data-testid="operator-sample-revision" size="sm" variant="stamp" icon="file-check" onClick={sendSampleRevision} loading={busy === 'sample'} disabled={busy !== null}>
+                            {tr('operator.sampleBtn')}
                           </Button>
                         </div>
                       ) : null}
@@ -335,7 +335,12 @@ export default function OperatorPage() {
               <div className="flex items-start gap-2">
                 <Icon name="shield" size={15} className="mt-0.5 shrink-0" />
                 <div>
-                  <strong className="text-ink-2">What you can see:</strong> only this question, your PG’s name and the student’s stay dates ({formatDateShort(view.stay.checkIn)} → {formatDateShort(view.stay.checkOut)}). You cannot see the student’s other offer, their documents or recordings. The link expires on {new Date(view.expiresAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.
+                  <strong className="text-ink-2">{tr('operator.scopeNote')}</strong>
+                  {tr('operator.scopeBody', {
+                    from: formatDateShort(view.stay.checkIn),
+                    to: formatDateShort(view.stay.checkOut),
+                    date: new Date(view.expiresAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                  })}
                 </div>
               </div>
             </div>

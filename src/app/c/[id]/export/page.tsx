@@ -9,10 +9,12 @@ import { ApiError, apiFetch, jsonBody } from '@/lib/client/api';
 import { ReportView } from '@/components/report/ReportView';
 import { Wordmark } from '@/components/SiteHeader';
 import { Button, Icon, Spinner, ToastStack, type ToastMessage } from '@/components/ui';
+import { useI18n } from '@/lib/i18n';
 
 export default function ExportPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
+  const { t } = useI18n();
   const [view, setView] = React.useState<SessionViewData | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [shareUrl, setShareUrl] = React.useState<string | null>(null);
@@ -30,7 +32,7 @@ export default function ExportPage() {
   React.useEffect(() => {
     apiFetch<SessionViewData>(`/api/sessions/${id}`)
       .then(setView)
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load this comparison.'));
+      .catch((e) => setError(e instanceof ApiError ? e.message : t('export.error')));
   }, [id]);
 
   async function createShare() {
@@ -39,7 +41,7 @@ export default function ExportPage() {
       const res = await apiFetch<{ token: string; url: string }>(`/api/sessions/${id}/export`, { method: 'POST', ...jsonBody({}) });
       setShareUrl(`${window.location.origin}${res.url}`);
     } catch (e) {
-      toast(e instanceof ApiError ? e.message : 'Could not create a share link.', 'error');
+      toast(e instanceof ApiError ? e.message : t('export.shareError'), 'error');
     } finally {
       setSharing(false);
     }
@@ -52,7 +54,7 @@ export default function ExportPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast('Copy failed — select the link and copy it manually.', 'error');
+      toast(t('q.toast.copyFailed'), 'error');
     }
   }
 
@@ -65,16 +67,16 @@ export default function ExportPage() {
           <Wordmark />
           <div className="flex flex-wrap items-center gap-2">
             <Link href={`/c/${id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">
-              ← Back to comparison
+              ← {t('export.back').replace('← ', '')}
             </Link>
             <Button size="sm" variant="secondary" icon="printer" onClick={() => window.print()} disabled={!report}>
-              Print / Save as PDF
+              {t('export.print')}
             </Button>
             <a href={`/api/sessions/${id}/export`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rule-strong bg-surface px-3 text-[13px] font-medium text-ink hover:border-ink">
-              <Icon name="download" size={14} /> Download JSON
+              <Icon name="download" size={14} /> {t('export.download')}
             </a>
             <Button size="sm" variant="primary" icon="link" onClick={createShare} loading={sharing} disabled={!report}>
-              Create share link
+              {t('export.createShare')}
             </Button>
           </div>
         </div>
@@ -82,13 +84,13 @@ export default function ExportPage() {
           <div className="border-t border-rule bg-carbon-tint/60">
             <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-2 px-4 py-2 text-[12.5px] text-carbon-2 sm:px-6">
               <Icon name="shield" size={14} />
-              <span className="font-medium">Read-only share link (no recordings, personal details or private links):</span>
+              <span className="font-medium">{t('export.shareReady')}</span>
               <code className="min-w-0 flex-1 truncate rounded border border-carbon/25 bg-white px-2 py-1 font-mono text-[11.5px]">{shareUrl}</code>
               <Button size="sm" variant="secondary" icon={copied ? 'check' : 'copy'} onClick={copyShare}>
-                {copied ? 'Copied' : 'Copy'}
+                {copied ? t('export.copied') : t('export.copy')}
               </Button>
               <a href={shareUrl} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1 rounded-lg border border-rule-strong bg-surface px-2.5 text-[12.5px] font-medium text-ink hover:border-ink">
-                <Icon name="external" size={13} /> Open
+                <Icon name="external" size={13} /> {t('export.open')}
               </a>
             </div>
           </div>
@@ -99,12 +101,12 @@ export default function ExportPage() {
         {error ? (
           <div className="mx-auto max-w-md rounded-xl border border-stamp/30 bg-stamp-tint p-5 text-center">
             <p className="text-[15px] text-stamp-2">{error}</p>
-            <Link href="/" className="mt-3 inline-flex text-[14px] font-medium text-ink underline">Go to CHECKOUT</Link>
+            <Link href="/" className="mt-3 inline-flex text-[14px] font-medium text-ink underline">{t('ws.notFoundGo')}</Link>
           </div>
         ) : !report ? (
           <div className="flex flex-col items-center py-24 text-ink-2">
             <Spinner size={24} />
-            <p className="mt-3 text-[14px]">Preparing your report…</p>
+            <p className="mt-3 text-[14px]">{t('export.loading')}</p>
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-rule shadow-slip print:rounded-none print:border-0 print:shadow-none">

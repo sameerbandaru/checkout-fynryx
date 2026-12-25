@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Fraunces, IBM_Plex_Sans, IBM_Plex_Mono, Noto_Sans_Telugu, Noto_Sans_Devanagari } from 'next/font/google';
 import './globals.css';
+import { I18nProvider } from '@/lib/i18n';
 
 const fraunces = Fraunces({
   variable: '--font-fraunces',
@@ -62,7 +63,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       lang="en"
       className={`${fraunces.variable} ${plex.variable} ${plexMono.variable} ${notoTelugu.variable} ${notoDevanagari.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-paper text-ink">{children}</body>
+      <body className="min-h-full flex flex-col bg-paper text-ink">
+        <I18nProvider>{children}</I18nProvider>
+      </body>
     </html>
   );
 }

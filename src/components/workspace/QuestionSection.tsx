@@ -8,6 +8,7 @@ import { formatINR } from '@/lib/engine/money';
 import { ApiError, apiFetch, jsonBody } from '@/lib/client/api';
 import { Badge, Button, Card, Eyebrow, Icon, Select, Spinner, Stamp, inputClass, textareaClass } from '../ui';
 import type { DrawerTarget } from './EvidenceDrawer';
+import { useI18n } from '@/lib/i18n';
 
 type QLang = 'te-IN' | 'hi-IN' | 'en-IN';
 
@@ -65,11 +66,17 @@ export function QuestionSection({
   busy?: boolean;
   highlight?: boolean;
 }) {
+  const { t, apiLang } = useI18n();
   const { session, comparison } = view;
   const decisive = comparison.decisive;
   const name = (id: OfferId) => session.offers[id].name;
 
   const [language, setLanguage] = React.useState<QLang>('te-IN');
+  // Telugu / Hindi UI drafts the question in that language; English UI keeps the sample's
+  // operator language (Telugu) with the English version shown underneath.
+  React.useEffect(() => {
+    setLanguage(apiLang === 'en-IN' ? 'te-IN' : apiLang);
+  }, [apiLang]);
   const [question, setQuestion] = React.useState<GeneratedQuestion | null>(null);
   const [qError, setQError] = React.useState<string | null>(null);
   const [qLoading, setQLoading] = React.useState(false);
@@ -129,7 +136,7 @@ export function QuestionSection({
         setEditing(false);
       })
       .catch((e) => {
-        if (!cancelled) setQError(e instanceof ApiError ? e.message : 'Could not draft the question.');
+        if (!cancelled) setQError(e instanceof ApiError ? e.message : t('q.toast.qError'));
       })
       .finally(() => {
         if (!cancelled) setQLoading(false);
@@ -150,9 +157,9 @@ export function QuestionSection({
         setCopiedLink(true);
         setTimeout(() => setCopiedLink(false), 1800);
       }
-      onToast(which === 'q' ? 'Question copied.' : 'Operator link copied.', 'success');
+      onToast(which === 'q' ? t('q.toast.copied') : t('q.toast.linkCopied'), 'success');
     } catch {
-      onToast('Copy failed. Select the text and copy it manually.', 'error');
+      onToast(t('q.toast.copyFailed'), 'error');
     }
   }
 
@@ -178,7 +185,7 @@ export function QuestionSection({
         setQr(null);
       }
     } catch (e) {
-      setLinkError(e instanceof ApiError ? e.message : 'Could not create the operator link.');
+      setLinkError(e instanceof ApiError ? e.message : t('q.toast.linkError'));
     } finally {
       setLinkLoading(false);
     }
@@ -208,7 +215,7 @@ export function QuestionSection({
       await audio.play();
     } catch {
       setSpeaking(false);
-      onToast('Spoken playback is unavailable right now.', 'error');
+      onToast(t('q.toast.ttsError'), 'error');
     }
   }
 
@@ -227,19 +234,19 @@ export function QuestionSection({
       setManualOpen(false);
       const kindLabel =
         res.reply.kind === 'vague'
-          ? 'That reply is vague — the comparison is unchanged.'
+          ? t('q.toast.manualVague')
           : res.reply.kind === 'specific_claim'
             ? res.reply.deductionAmountPaise !== null
-              ? `Recorded as a new claim of ${formatINR(res.reply.deductionAmountPaise ?? 0)} (not in writing).`
-              : 'Recorded as a specific claim.'
+              ? t('q.toast.manualClaim', { amount: formatINR(res.reply.deductionAmountPaise ?? 0) })
+              : t('q.toast.manualClaimGeneric')
             : res.reply.kind === 'revised_offer'
-              ? 'Recorded as a revised written offer. You can choose to apply it.'
+              ? t('q.toast.manualRevision')
               : res.reply.kind === 'refusal'
-                ? 'Recorded as a refusal to answer.'
-                : 'Reply recorded.';
+                ? t('q.toast.manualRefusal')
+                : t('q.toast.manualOther');
       onToast(kindLabel, res.reply.kind === 'vague' || res.reply.kind === 'refusal' ? 'info' : 'success');
     } catch (err) {
-      setManualError(err instanceof ApiError ? err.message : 'Could not read that reply.');
+      setManualError(err instanceof ApiError ? err.message : t('q.toast.manualError'));
     } finally {
       setManualBusy(false);
     }
@@ -254,13 +261,13 @@ export function QuestionSection({
       <Card className="p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <Eyebrow>The one question</Eyebrow>
+            <Eyebrow>{t('q.eyebrow')}</Eyebrow>
             <h2 id="question-title" className="mt-1 font-display text-[26px] font-semibold leading-tight sm:text-[30px]">
-              {decisive ? 'Ask the one thing that decides it' : 'Nothing to ask right now'}
+              {decisive ? t('q.title') : t('q.titleNone')}
             </h2>
           </div>
           {decisive ? (
-            <div className="flex items-center gap-1 rounded-lg border border-rule bg-surface-2 p-0.5" role="tablist" aria-label="Question language">
+            <div className="flex items-center gap-1 rounded-lg border border-rule bg-surface-2 p-0.5" role="tablist" aria-label={t('q.langTabsAria')}>
               {LANG_TABS.map((t) => (
                 <button
                   key={t.code}
@@ -281,11 +288,9 @@ export function QuestionSection({
           <div className="mt-4 flex items-start gap-3 rounded-xl border border-exit/25 bg-exit-tint/50 px-4 py-3.5">
             <Icon name="check" size={18} className="mt-0.5 shrink-0 text-exit" />
             <div>
-              <p className="text-[15px] font-medium leading-snug text-ink">{comparison.noQuestionReason ?? 'No unresolved term changes the decision for this stay.'}</p>
+              <p className="text-[15px] font-medium leading-snug text-ink">{comparison.noQuestionReason ?? t('q.noQuestionFallback')}</p>
               {comparison.status === 'winner' ? (
-                <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2">
-                  You don’t need to ask the operator anything to decide. If you move your departure date, CHECKOUT will tell you when a question becomes worth asking.
-                </p>
+                <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2">{t('q.noQuestionWinner')}</p>
               ) : null}
             </div>
           </div>
@@ -294,11 +299,15 @@ export function QuestionSection({
             {/* Threshold context */}
             <div className="mt-4 rounded-xl border border-ink/15 bg-surface-2/80 px-4 py-3 text-[14px] leading-relaxed text-ink-2">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span className="font-medium text-ink">{name(decisive.offerId)}</span> costs <span className="font-mono text-[12.5px]">{formatINR(decisive.offerBasePaise)}</span> before any deposit deduction.{' '}
-                <span className="font-medium text-ink">{name(decisive.offerId === 'A' ? 'B' : 'A')}</span> costs <span className="font-mono text-[12.5px]">{formatINR(decisive.otherOfferNetPaise)}</span>.
+                {t('q.contextA', { name: name(decisive.offerId), base: formatINR(decisive.offerBasePaise) })}{' '}
+                {t('q.contextB', { name: name(decisive.offerId === 'A' ? 'B' : 'A'), other: formatINR(decisive.otherOfferNetPaise) })}
               </div>
               <div className="mt-1">
-                So {name(decisive.offerId)} is cheaper only if the deduction is <strong>below {formatINR(decisive.thresholdPaise)}</strong>. At exactly {formatINR(decisive.thresholdPaise)} it’s a tie. Above it, {name(decisive.offerId === 'A' ? 'B' : 'A')} wins.
+                {t('q.contextC', {
+                  name: name(decisive.offerId),
+                  threshold: formatINR(decisive.thresholdPaise),
+                  other: name(decisive.offerId === 'A' ? 'B' : 'A'),
+                })}
               </div>
             </div>
 
@@ -308,13 +317,13 @@ export function QuestionSection({
                 <div className="rounded-xl border border-rule bg-white p-4">
                   {qLoading ? (
                     <div className="flex items-center gap-2 py-6 text-[14px] text-ink-2">
-                      <Spinner size={17} /> Drafting the question in {LANG_TABS.find((t) => t.code === language)?.label}…
+                      <Spinner size={17} /> {t('q.drafting', { lang: LANG_TABS.find((tab) => tab.code === language)?.label ?? '' })}
                     </div>
                   ) : qError ? (
                     <div className="rounded-lg border border-stamp/30 bg-stamp-tint px-3 py-2.5 text-sm text-stamp-2">
                       {qError}{' '}
                       <button type="button" className="font-medium underline" onClick={() => setLanguage((l) => (l === 'te-IN' ? 'hi-IN' : 'te-IN'))}>
-                        Try again
+                        {t('q.tryAgain')}
                       </button>
                     </div>
                   ) : question ? (
@@ -326,7 +335,7 @@ export function QuestionSection({
                           rows={4}
                           lang={language.startsWith('te') ? 'te' : language.startsWith('hi') ? 'hi' : 'en'}
                           className={`${textareaClass} text-[17px] leading-relaxed ${langFont(language)}`}
-                          aria-label="Edit the question"
+                          aria-label={t('q.edit')}
                         />
                       ) : (
                         <p lang={language.startsWith('te') ? 'te' : language.startsWith('hi') ? 'hi' : 'en'} className={`text-[19px] font-medium leading-[1.65] text-ink sm:text-[21px] ${langFont(language)}`}>
@@ -336,7 +345,7 @@ export function QuestionSection({
 
                       {isNonEnglish ? (
                         <div className="mt-3 border-t border-dashed border-rule pt-3">
-                          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-3">English version (what it says)</div>
+                          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-3">{t('q.englishVersion')}</div>
                           <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2">{question.english}</p>
                         </div>
                       ) : null}
@@ -350,17 +359,17 @@ export function QuestionSection({
 
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <Button size="sm" variant="secondary" icon="speaker" onClick={listenQuestion} loading={speaking}>
-                          Listen
+                          {t('q.listen')}
                         </Button>
                         <Button size="sm" variant="secondary" icon={copied ? 'check' : 'copy'} onClick={() => copyText(localText, 'q')}>
-                          {copied ? 'Copied' : 'Copy'}
+                          {copied ? t('q.copied') : t('q.copy')}
                         </Button>
                         <Button size="sm" variant="ghost" icon={editing ? 'check' : 'edit'} onClick={() => setEditing((v) => !v)}>
-                          {editing ? 'Done editing' : 'Edit before sending'}
+                          {editing ? t('q.doneEditing') : t('q.edit')}
                         </Button>
                       </div>
                       <p className="mt-2.5 text-[11.5px] leading-relaxed text-ink-3">
-                        Written in {LANG_TABS.find((t) => t.code === language)?.label} with your exact dates and deposit. Amounts and dates are checked after translation. Review it — the operator receives only what you send.
+                        {t('q.reviewNote', { lang: LANG_TABS.find((tab) => tab.code === language)?.label ?? '' })}
                       </p>
                     </>
                   ) : null}
@@ -369,16 +378,14 @@ export function QuestionSection({
 
               {/* Right: operator link */}
               <div className="rounded-xl border border-rule bg-surface-2/50 p-4">
-                <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">Send it to {name(decisive.offerId)}</div>
+                <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">{t('q.sendTo', { name: name(decisive.offerId) })}</div>
                 {!link ? (
                   <>
-                    <p className="mt-2 text-[13.5px] leading-relaxed text-ink-2">
-                      Create a private link for the operator. They see only this question, their PG’s name and your stay dates — never your other offer, recordings or documents.
-                    </p>
+                    <p className="mt-2 text-[13.5px] leading-relaxed text-ink-2">{t('q.linkBody')}</p>
                     <Button variant="primary" icon="link" className="mt-3 w-full" onClick={createLink} loading={linkLoading}>
-                      Create operator link
+                      {t('q.createLink')}
                     </Button>
-                    <p className="mt-2 text-[11.5px] text-ink-3">Link expires after 72 hours. No login needed for the operator.</p>
+                    <p className="mt-2 text-[11.5px] text-ink-3">{t('q.linkExpiry')}</p>
                   </>
                 ) : (
                   <div className="mt-2 space-y-3">
@@ -388,38 +395,36 @@ export function QuestionSection({
                         <img src={qr} alt="QR code for the operator link" className="h-[110px] w-[110px] shrink-0 rounded-lg border border-rule bg-white p-1" />
                       ) : null}
                       <div className="min-w-0 flex-1">
-                        <div className="text-[13px] font-medium text-ink">Link ready for {link.offerName}</div>
+                        <div className="text-[13px] font-medium text-ink">{t('q.linkReady', { name: link.offerName })}</div>
                         <div className="mt-1 truncate rounded-md border border-rule bg-white px-2 py-1.5 font-mono text-[11.5px] text-ink-2" title={link.url}>
                           {link.url}
                         </div>
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           <Button size="sm" variant="primary" icon={copiedLink ? 'check' : 'copy'} onClick={() => copyText(link.url, 'link')}>
-                            {copiedLink ? 'Copied' : 'Copy link'}
+                            {copiedLink ? t('q.copied') : t('q.copyLink')}
                           </Button>
                           <a href={link.url} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rule-strong bg-surface px-3 text-[13px] font-medium text-ink hover:border-ink">
                             <Icon name="external" size={14} />
-                            Open operator view
+                            {t('q.openOperator')}
                           </a>
                         </div>
                       </div>
                     </div>
-                    <p className="text-[11.5px] leading-relaxed text-ink-3">
-                      Open it in a second browser or on your phone to act as the operator. When they reply, refresh this page — the reply appears under “Replies”.
-                    </p>
+                    <p className="text-[11.5px] leading-relaxed text-ink-3">{t('q.linkHelper')}</p>
                   </div>
                 )}
                 {linkError ? <div className="mt-2 rounded-lg border border-stamp/30 bg-stamp-tint px-3 py-2 text-[13px] text-stamp-2">{linkError}</div> : null}
 
                 {openRequests.length > 0 ? (
                   <div className="mt-4 border-t border-rule pt-3">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-3">Links you created</div>
+                    <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-3">{t('q.linksCreated')}</div>
                     <ul className="mt-1.5 space-y-1.5">
                       {openRequests.map((r) => (
                         <li key={r.id} className="flex items-center justify-between gap-2 text-[12.5px]">
                           <span className="text-ink-2">
                             {r.offerName} · {r.questionLanguage === 'te-IN' ? 'Telugu' : r.questionLanguage === 'hi-IN' ? 'Hindi' : 'English'} · {formatDateShort(r.askedForStay.checkIn)} → {formatDateShort(r.askedForStay.checkOut)}
                           </span>
-                          <Badge tone={r.status === 'answered' ? 'exit' : 'amber'}>{r.status === 'answered' ? 'Answered' : 'Waiting'}</Badge>
+                          <Badge tone={r.status === 'answered' ? 'exit' : 'amber'}>{r.status === 'answered' ? t('q.answered') : t('q.waiting')}</Badge>
                         </li>
                       ))}
                     </ul>
@@ -433,27 +438,27 @@ export function QuestionSection({
                     aria-expanded={manualOpen}
                     className="flex w-full items-center justify-between text-left text-[13px] font-medium text-ink-2 hover:text-ink"
                   >
-                    <span>They replied another way? Add their reply</span>
+                    <span>{t('q.manualToggle')}</span>
                     <Icon name={manualOpen ? 'chevron-down' : 'chevron-right'} size={15} />
                   </button>
                   {manualOpen ? (
                     <form onSubmit={submitManual} className="mt-3 space-y-2.5">
                       <label className="block">
-                        <span className="mb-1 block text-[12px] text-ink-3">Which PG replied?</span>
-                        <Select value={manualOffer} onChange={(e) => setManualOffer(e.target.value as OfferId)} aria-label="Which PG replied">
+                        <span className="mb-1 block text-[12px] text-ink-3">{t('q.whichPg')}</span>
+                        <Select value={manualOffer} onChange={(e) => setManualOffer(e.target.value as OfferId)} aria-label={t('q.whichPg')}>
                           <option value="A">PG A · {name('A')}</option>
                           <option value="B">PG B · {name('B')}</option>
                         </Select>
                       </label>
                       <label className="block">
-                        <span className="mb-1 block text-[12px] text-ink-3">What did they say? (paste their message, in any language)</span>
-                        <textarea value={manualText} onChange={(e) => setManualText(e.target.value)} rows={3} className={textareaClass} placeholder="e.g. ₹2,500 will be deducted. Or: don't worry, we'll adjust." maxLength={4000} />
+                        <span className="mb-1 block text-[12px] text-ink-3">{t('q.whatSaid')}</span>
+                        <textarea value={manualText} onChange={(e) => setManualText(e.target.value)} rows={3} className={textareaClass} placeholder={t('q.manualPlaceholder')} maxLength={4000} />
                       </label>
                       {manualError ? <div className="rounded-lg border border-stamp/30 bg-stamp-tint px-3 py-2 text-[12.5px] text-stamp-2">{manualError}</div> : null}
                       <Button type="submit" variant="secondary" size="sm" icon="sparkle" loading={manualBusy} className="w-full">
-                        Read this reply
+                        {t('q.readReply')}
                       </Button>
-                      <p className="text-[11px] leading-snug text-ink-3">The reply is classified and translated. A vague answer changes nothing; a specific amount becomes an extra scenario; a revised written offer can become the new basis.</p>
+                      <p className="text-[11px] leading-snug text-ink-3">{t('q.manualHelper')}</p>
                     </form>
                   ) : null}
                 </div>
@@ -484,9 +489,9 @@ export function QuestionSection({
             setLink(null);
             setQr(null);
             document.getElementById('question')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            onToast('Follow-up drafted. Review it, then create a new operator link.', 'info');
+            onToast(t('q.toast.followUp'), 'info');
           } catch (e) {
-            onToast(e instanceof ApiError ? e.message : 'Could not draft the follow-up.', 'error');
+            onToast(e instanceof ApiError ? e.message : t('q.toast.followUpError'), 'error');
           }
         }}
       />
@@ -511,6 +516,7 @@ function RepliesPanel({
   busy?: boolean;
   onAskFollowUp: (reply: OperatorReply, lang: QLang) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const { session, replies } = view;
   const name = (id: OfferId) => session.offers[id].name;
   const [followBusy, setFollowBusy] = React.useState<string | null>(null);
@@ -522,7 +528,7 @@ function RepliesPanel({
   return (
     <div className="mt-5 space-y-3" aria-live="polite">
       <div className="flex items-center gap-2">
-        <Eyebrow>Replies from operators</Eyebrow>
+        <Eyebrow>{t('replies.eyebrow')}</Eyebrow>
         <span className="font-mono text-[10.5px] text-ink-3">{replies.length}</span>
       </div>
       {sorted.map((r) => {
@@ -530,25 +536,25 @@ function RepliesPanel({
         const selected = r.revisionId ? session.selectedRevision[r.offerId] === r.revisionId : false;
         const kindBadge =
           r.kind === 'vague'
-            ? { label: 'Vague reply', tone: 'amber' as const }
+            ? { label: t('replies.vague'), tone: 'amber' as const }
             : r.kind === 'specific_claim'
-              ? { label: r.deductionAmountPaise !== null ? `Claim · ${formatINR(r.deductionAmountPaise ?? 0)}` : 'Specific claim', tone: 'carbon' as const }
+              ? { label: r.deductionAmountPaise !== null ? t('replies.claim', { amount: formatINR(r.deductionAmountPaise ?? 0) }) : t('replies.specific'), tone: 'carbon' as const }
               : r.kind === 'revised_offer'
-                ? { label: 'Revised written offer', tone: 'exit' as const }
+                ? { label: t('replies.revised'), tone: 'exit' as const }
                 : r.kind === 'refusal'
-                  ? { label: 'Refusal', tone: 'stamp' as const }
-                  : { label: 'Reply', tone: 'neutral' as const };
+                  ? { label: t('replies.refusal'), tone: 'stamp' as const }
+                  : { label: t('replies.reply'), tone: 'neutral' as const };
         return (
           <Card key={r.id} className="p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-2">PG {r.offerId} · {name(r.offerId)}</span>
                 <Badge tone={kindBadge.tone}>{kindBadge.label}</Badge>
-                {r.stale ? <Badge tone="amber" icon="clock">For a different stay</Badge> : null}
-                {revision && selected ? <Badge tone="exit" icon="check">In use</Badge> : null}
+                {r.stale ? <Badge tone="amber" icon="clock">{t('replies.differentStay')}</Badge> : null}
+                {revision && selected ? <Badge tone="exit" icon="check">{t('replies.inUse')}</Badge> : null}
               </div>
               <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-3">
-                {r.channel === 'operator_link' ? 'Via operator link' : 'Added by you'} · {new Date(r.receivedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                {r.channel === 'operator_link' ? t('replies.viaLink') : t('replies.addedByYou')} · {new Date(r.receivedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
               </span>
             </div>
 
@@ -557,7 +563,7 @@ function RepliesPanel({
                 “{r.text}”
               </p>
               {r.textTranslation && r.textTranslation !== r.text ? (
-                <p className="mt-1 text-[13px] leading-relaxed text-ink-3">English: {r.textTranslation}</p>
+                <p className="mt-1 text-[13px] leading-relaxed text-ink-3">{t('replies.english')} {r.textTranslation}</p>
               ) : null}
             </div>
 
@@ -568,13 +574,13 @@ function RepliesPanel({
 
             {r.prism ? (
               <div className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-3">
-                Prism read: {r.prism.choice.replace('_', ' ')} · {Math.round(r.prism.confidence * 100)}% decisive
+                {t('replies.prismRead', { choice: r.prism.choice.replace('_', ' '), p: Math.round(r.prism.confidence * 100) })}
               </div>
             ) : null}
 
             {r.stale ? (
               <div className="mt-3 rounded-lg border border-amber/30 bg-amber-tint/70 px-3 py-2 text-[12.5px] leading-relaxed text-amber">
-                This reply was about a stay from {formatDateShort(r.askedForStay.checkIn)} to {formatDateShort(r.askedForStay.checkOut)}. Your dates have changed, so it is not applied to the current comparison.
+                {t('replies.stale', { from: formatDateShort(r.askedForStay.checkIn), to: formatDateShort(r.askedForStay.checkOut) })}
               </div>
             ) : null}
 
@@ -582,11 +588,11 @@ function RepliesPanel({
               {revision ? (
                 selected ? (
                   <Button size="sm" variant="secondary" icon="rotate" onClick={() => onSelectRevision(r.offerId, null)} loading={busy}>
-                    Stop using this revised offer
+                    {t('replies.stopRevision')}
                   </Button>
                 ) : (
                   <Button size="sm" variant="primary" icon="check" onClick={() => onSelectRevision(r.offerId, revision.id)} loading={busy} disabled={r.stale}>
-                    Use this revised offer as the basis
+                    {t('replies.useRevision')}
                   </Button>
                 )
               ) : null}
@@ -602,7 +608,7 @@ function RepliesPanel({
                     setFollowBusy(null);
                   }}
                 >
-                  Ask them to put it in writing
+                  {t('replies.askInWriting')}
                 </Button>
               ) : null}
               {r.kind === 'vague' || r.kind === 'refusal' ? (
@@ -617,7 +623,7 @@ function RepliesPanel({
                     setFollowBusy(null);
                   }}
                 >
-                  Ask again for the exact amount
+                  {t('replies.askAgain')}
                 </Button>
               ) : null}
               {r.revisionId ? (
@@ -630,7 +636,7 @@ function RepliesPanel({
                     onOpenEvidence({ offerId: r.offerId, term: 'early_exit_deduction', claimId: claim?.id });
                   }}
                 >
-                  Inspect the original
+                  {t('replies.inspectOriginal')}
                 </Button>
               ) : null}
             </div>

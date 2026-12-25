@@ -73,11 +73,11 @@ test.describe('the ₹2,800 question — full journey', () => {
     const opCtx = await browser.newContext({ viewport: { width: 900, height: 1000 } });
     const op = await opCtx.newPage();
     await op.goto(linkUrl!);
-    await expect(op.getByText('The question')).toBeVisible();
-    await expect(op.locator('p[lang="te"]')).toContainText('10,000');
-    await op.locator('textarea').fill("Don't worry, we'll adjust.");
-    await op.getByRole('button', { name: 'Send reply' }).click();
-    await expect(op.getByText('Reply sent to the student')).toBeVisible({ timeout: 30_000 });
+    await expect(op.getByTestId('operator-question')).toBeVisible();
+    await expect(op.getByTestId('operator-question')).toContainText('10,000');
+    await op.getByTestId('operator-reply').fill("Don't worry, we'll adjust.");
+    await op.getByTestId('operator-send-reply').click();
+    await expect(op.getByTestId('operator-sent')).toBeVisible({ timeout: 30_000 });
     await opCtx.close();
 
     await page.reload();
@@ -96,8 +96,8 @@ test.describe('the ₹2,800 question — full journey', () => {
     const opCtx2 = await browser.newContext({ viewport: { width: 900, height: 1000 } });
     const op2 = await opCtx2.newPage();
     await op2.goto(link2!);
-    await op2.getByRole('button', { name: /Use sample revised offer/ }).click();
-    await expect(op2.getByText('Reply sent to the student')).toBeVisible({ timeout: 90_000 });
+    await op2.getByTestId('operator-sample-revision').click();
+    await expect(op2.getByTestId('operator-sent')).toBeVisible({ timeout: 90_000 });
     await opCtx2.close();
 
     // Student chooses the revised offer as the basis → decided: A by ₹300.

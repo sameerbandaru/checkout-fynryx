@@ -3,7 +3,7 @@ import {
   ALLOWED_AUDIO_MIME,
   ALLOWED_DOC_MIME,
   LIMITS,
-  buildSessionView,
+  viewForRequest,
   checkOrigin,
   errorResponse,
   handleError,
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       const result = await addEvidence(id, { offerId, kind: 'text', text, title, language, asRevision });
       const session = (await import('@/lib/session/service')).loadSession;
       const fresh = await session(id);
-      return json({ result, view: fresh ? await buildSessionView(fresh) : null }, { status: 201 });
+      return json({ result, view: fresh ? await viewForRequest(fresh, req) : null }, { status: 201 });
     }
 
     const file = form.get('file');
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     });
     const { loadSession } = await import('@/lib/session/service');
     const fresh = await loadSession(id);
-    return json({ result, view: fresh ? await buildSessionView(fresh) : null }, { status: 201 });
+    return json({ result, view: fresh ? await viewForRequest(fresh, req) : null }, { status: 201 });
   } catch (e) {
     return handleError(e);
   }

@@ -20,11 +20,12 @@ import { ThresholdLab } from './ThresholdLab';
 import { QuestionSection } from './QuestionSection';
 import { AddEvidenceSheet } from './AddEvidenceSheet';
 import { EvidencePanel, HistoryPanel } from './EvidencePanel';
-
-type SpeechLang = 'te-IN' | 'hi-IN' | 'en-IN';
+import { useI18n } from '@/lib/i18n';
+import type { UiLang } from '@/lib/i18n';
 
 export function Workspace({ sessionId }: { sessionId: string }) {
   const router = useRouter();
+  const { lang, setLang, t, apiLang } = useI18n();
   const [view, setView] = React.useState<SessionViewData | null>(null);
   const [loadError, setLoadError] = React.useState<{ status: number; message: string } | null>(null);
   const [previewCheckOut, setPreviewCheckOut] = React.useState<string | null>(null);
@@ -33,7 +34,7 @@ export function Workspace({ sessionId }: { sessionId: string }) {
   const [addEvidence, setAddEvidence] = React.useState<{ open: boolean; offerId: OfferId; tab?: 'listing' | 'voice' | 'doc' | 'record' | 'manual' }>({ open: false, offerId: 'A' });
   const [busy, setBusy] = React.useState(false);
   const [listening, setListening] = React.useState(false);
-  const [speechLang, setSpeechLang] = React.useState<SpeechLang>('te-IN');
+  const [translating, setTranslating] = React.useState(false);
   const [stayEditorOpen, setStayEditorOpen] = React.useState(false);
   const [toasts, setToasts] = React.useState<ToastMessage[]>([]);
   const toastId = React.useRef(0);
@@ -50,6 +51,39 @@ export function Workspace({ sessionId }: { sessionId: string }) {
     versionRef.current = next.session.version;
     setView(next);
   }, []);
+
+  // When the UI language changes, re-fetch the session view so dynamic strings
+  // (verdict, findings, claim labels, history) come back localized from the server.
+  const langRef = React.useRef(lang);
+  React.useEffect(() => {
+    if (langRef.current === lang) return;
+    langRef.current = lang;
+    if (lang === 'en') {
+      // English is the canonical language stored on the session: re-fetch it untranslated.
+      let cancelled = false;
+      apiFetch<SessionViewData>(`/api/sessions/${sessionId}`)
+        .then((v) => {
+          if (!cancelled) applyView(v);
+        })
+        .catch(() => undefined);
+      return () => {
+        cancelled = true;
+      };
+    }
+    let cancelled = false;
+    setTranslating(true);
+    apiFetch<SessionViewData>(`/api/sessions/${sessionId}`)
+      .then((v) => {
+        if (!cancelled) applyView(v);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setTranslating(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lang, sessionId, applyView]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -109,41 +143,41 @@ export function Workspace({ sessionId }: { sessionId: string }) {
     if (!view) return;
     const next = await run(
       () => apiFetch<SessionViewData>(`/api/sessions/${sessionId}/stay`, { method: 'PATCH', ...jsonBody({ checkIn: view.session.stay.checkIn, checkOut }) }),
-      'Could not update the stay.',
+      t('ws.toast.stayError'),
     );
     if (next) {
       applyView(next);
       setPreviewCheckOut(null);
-      toast(`Stay updated: ${formatDateShort(view.session.stay.checkIn)} → ${formatDateShort(checkOut)}. ${next.comparison.summary}`, 'success');
+      toast(`${t('ws.toast.stayUpdated', { from: formatDateShort(view.session.stay.checkIn), to: formatDateShort(checkOut) })} ${next.comparison.summary}`, 'success');
     }
   }
 
   async function renameOffer(offerId: OfferId, name: string) {
-    const next = await run(() => apiFetch<SessionViewData>(`/api/sessions/${sessionId}/offers`, { method: 'PATCH', ...jsonBody({ offerId, name }) }), 'Could not rename this PG.');
+    const next = await run(() => apiFetch<SessionViewData>(`/api/sessions/${sessionId}/offers`, { method: 'PATCH', ...jsonBody({ offerId, name }) }), t('ws.toast.renameError'));
     if (next) applyView(next);
   }
 
   async function chooseClaim(offerId: OfferId, term: TermKey, claimId: string) {
-    const next = await run(() => apiFetch<SessionViewData>(`/api/sessions/${sessionId}/claims`, { method: 'POST', ...jsonBody({ action: 'choose', offerId, term, claimId }) }), 'Could not set the basis.');
+    const next = await run(() => apiFetch<SessionViewData>(`/api/sessions/${sessionId}/claims`, { method: 'POST', ...jsonBody({ action: 'choose', offerId, term, claimId }) }), t('ws.toast.basisError'));
     if (next) {
       applyView(next);
-      toast(`Basis updated. ${next.comparison.summary}`, 'success');
+      toast(`${t('ws.toast.basisUpdated')} ${next.comparison.summary}`, 'success');
     }
   }
 
   async function revertTerm(offerId: OfferId, term: TermKey) {
-    const next = await run(() => apiFetch<SessionViewData>(`/api/sessions/${sessionId}/claims`, { method: 'POST', ...jsonBody({ action: 'revert', offerId, term }) }), 'Could not revert.');
+    const next = await run(() => apiFetch<SessionViewData>(`/api/sessions/${sessionId}/claims`, { method: 'POST', ...jsonBody({ action: 'revert', offerId, term }) }), t('ws.toast.revertError'));
     if (next) {
       applyView(next);
-      toast(`Reverted to the evidence. ${next.comparison.summary}`, 'info');
+      toast(`${t('ws.toast.reverted')} ${next.comparison.summary}`, 'info');
     }
   }
 
   async function assumeNoFees(offerId: OfferId) {
-    const next = await run(() => apiFetch<SessionViewData>(`/api/sessions/${sessionId}/claims`, { method: 'POST', ...jsonBody({ action: 'assume-no-other-fees', offerId, term: 'other_fees' }) }), 'Could not save that assumption.');
+    const next = await run(() => apiFetch<SessionViewData>(`/api/sessions/${sessionId}/claims`, { method: 'POST', ...jsonBody({ action: 'assume-no-other-fees', offerId, term: 'other_fees' }) }), t('ws.toast.assumeError'));
     if (next) {
       applyView(next);
-      toast(`Assumed no other charges for ${view?.session.offers[offerId].name}. ${next.comparison.summary}`, 'success');
+      toast(`${t('ws.toast.assumedNoFees', { name: view?.session.offers[offerId].name ?? '' })} ${next.comparison.summary}`, 'success');
     }
   }
 
@@ -153,9 +187,9 @@ export function Workspace({ sessionId }: { sessionId: string }) {
       const next = await apiFetch<SessionViewData>(`/api/sessions/${sessionId}/revisions`, { method: 'POST', ...jsonBody({ offerId, revisionId }) });
       applyView(next);
       setDrawerTarget(null);
-      toast(revisionId ? `Now using the revised written offer. ${next.comparison.summary}` : `Original terms restored. ${next.comparison.summary}`, 'success');
+      toast(`${revisionId ? t('ws.toast.revisionOn') : t('ws.toast.revisionOff')} ${next.comparison.summary}`, 'success');
     } catch (e) {
-      toast(e instanceof ApiError ? e.message : 'Could not change the comparison basis.', 'error');
+      toast(e instanceof ApiError ? e.message : t('ws.toast.revisionError'), 'error');
     } finally {
       setBusy(false);
     }
@@ -169,7 +203,7 @@ export function Workspace({ sessionId }: { sessionId: string }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ language: speechLang, checkOut: previewCheckOut ?? undefined }),
+        body: JSON.stringify({ language: apiLang, checkOut: previewCheckOut ?? undefined }),
       });
       if (!res.ok) {
         const j = await res.json().catch(() => null);
@@ -187,17 +221,17 @@ export function Workspace({ sessionId }: { sessionId: string }) {
       setTimeout(() => setListening(false), 45000);
     } catch (e) {
       setListening(false);
-      toast(e instanceof Error ? e.message : 'Spoken playback is unavailable.', 'error');
+      toast(e instanceof Error ? e.message : t('ws.toast.listenError'), 'error');
     }
   }
 
   async function deleteComparison() {
-    if (!window.confirm('Delete this comparison and all its recordings, documents and replies? This cannot be undone.')) return;
+    if (!window.confirm(t('ws.footer.deleteConfirm'))) return;
     try {
       await apiFetch(`/api/sessions/${sessionId}`, { method: 'DELETE' });
       router.push('/');
     } catch (e) {
-      toast(e instanceof ApiError ? e.message : 'Could not delete this comparison.', 'error');
+      toast(e instanceof ApiError ? e.message : t('ws.toast.deleteError'), 'error');
     }
   }
 
@@ -209,15 +243,13 @@ export function Workspace({ sessionId }: { sessionId: string }) {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-rule bg-surface">
             <Icon name="lock" size={24} className="text-ink-2" />
           </div>
-          <h1 className="mt-4 font-display text-[28px] font-semibold">This comparison isn’t open in this browser</h1>
+          <h1 className="mt-4 font-display text-[28px] font-semibold">{t('ws.notFoundTitle')}</h1>
           <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
-            {loadError.status === 404
-              ? 'Comparisons are private to the browser that created them. If you opened a shared link, use the shared report instead. Or start a fresh comparison — the sample is one click away.'
-              : loadError.message}
+            {loadError.status === 404 ? t('ws.notFoundBody') : loadError.message}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Link href="/" className="inline-flex h-11 items-center gap-2 rounded-lg bg-exit px-4 text-sm font-medium text-white hover:bg-exit-2">
-              <Icon name="arrow-right" size={16} /> Go to CHECKOUT
+              <Icon name="arrow-right" size={16} /> {t('ws.notFoundGo')}
             </Link>
           </div>
         </main>
@@ -231,7 +263,7 @@ export function Workspace({ sessionId }: { sessionId: string }) {
         <SiteHeader />
         <main className="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
           <Spinner size={26} className="text-ink-2" />
-          <p className="mt-4 text-[15px] text-ink-2">Opening your comparison…</p>
+          <p className="mt-4 text-[15px] text-ink-2">{t('ws.opening')}</p>
         </main>
       </div>
     );
@@ -260,26 +292,31 @@ export function Workspace({ sessionId }: { sessionId: string }) {
               {formatDateShort(session.stay.checkIn)} → {formatDateShort(session.stay.checkOut)}
             </button>
             <label className="relative inline-flex items-center">
-              <span className="sr-only">Language for spoken summaries and questions</span>
+              <span className="sr-only">{t('ws.langLabel')}</span>
               <Icon name="speaker" size={15} className="pointer-events-none absolute left-2.5 text-ink-2" />
               <Select
-                value={speechLang}
-                onChange={(e) => setSpeechLang(e.target.value as SpeechLang)}
+                value={lang}
+                onChange={(e) => setLang(e.target.value as UiLang)}
                 className="!h-9 !w-[84px] !pl-7 !pr-5 !text-[12px] sm:!w-auto sm:!pl-8 sm:!pr-7 sm:!text-[12.5px]"
-                aria-label="Language for spoken summaries and questions"
+                aria-label={t('ws.langLabel')}
               >
-                <option value="te-IN">తెలుగు</option>
-                <option value="hi-IN">हिंदी</option>
-                <option value="en-IN">English</option>
+                <option value="te">తెలుగు</option>
+                <option value="hi">हिंदी</option>
+                <option value="en">English</option>
               </Select>
             </label>
+            {translating ? (
+              <span className="hidden items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-3 sm:inline-flex" role="status">
+                <Spinner size={12} /> {t('ws.translating')}
+              </span>
+            ) : null}
             <Link
               href={`/c/${session.id}/export`}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-ink px-3 text-[13px] font-medium text-paper hover:bg-exit-2"
             >
               <Icon name="share" size={14} />
-              <span className="hidden md:inline">Share &amp; export</span>
-              <span className="md:hidden">Export</span>
+              <span className="hidden md:inline">{t('ws.export')}</span>
+              <span className="md:hidden">{t('ws.exportShort')}</span>
             </Link>
           </>
         }
@@ -291,16 +328,13 @@ export function Workspace({ sessionId }: { sessionId: string }) {
             <span className="flex items-start gap-2">
               <Icon name="info" size={15} className="mt-0.5 shrink-0" />
               <span>
-                <strong>Synthetic sample</strong>
-                <span className="sm:hidden"> — fictional PG, voice note and documents.</span>
-                <span className="hidden sm:inline">
-                  {' '}— Sai Krupa PG, Lakeview PG, the voice note and the documents are fictional and created for this demo.{' '}
-                  {session.replay ? 'Saved real results are shown because the live AI service was unavailable.' : 'Every artifact still runs through the live pipeline.'}
-                </span>
+                <strong>{t('ws.sampleStrong')}</strong>
+                <span className="sm:hidden">{t('ws.sampleShort')}</span>
+                <span className="hidden sm:inline">{session.replay ? t('ws.sampleLongReplay') : t('ws.sampleLong')}</span>
               </span>
             </span>
             <Link href="/" className="shrink-0 font-medium underline underline-offset-2 hover:text-ink">
-              Start my own
+              {t('ws.startMine')}
             </Link>
           </div>
         ) : null}
@@ -308,7 +342,8 @@ export function Workspace({ sessionId }: { sessionId: string }) {
           <div className="mb-4 flex items-start gap-2 rounded-xl border border-stamp/30 bg-stamp-tint/70 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-stamp-2" role="status">
             <Icon name="clock" size={15} className="mt-0.5 shrink-0" />
             <span>
-              <strong>Saved real run, not live processing.</strong> The live AI service was unavailable when this sample opened. The transcripts, extracted terms and conflict signals were produced by a real Sarvam run on {formatDateShort(session.replay.savedAt.slice(0, 10))} and are labelled as saved results. New questions, translations and replies will run live when the provider is available.
+              <strong>{t('ws.replayTitle')}</strong>
+              {t('ws.replayBody', { date: formatDateShort(session.replay.savedAt.slice(0, 10)) })}
             </span>
           </div>
         ) : null}
@@ -328,17 +363,15 @@ export function Workspace({ sessionId }: { sessionId: string }) {
 
         {isEmpty ? (
           <Card className="mt-8 border-dashed p-5 sm:p-6">
-            <Eyebrow>Bring the evidence together</Eyebrow>
-            <h2 className="mt-1 font-display text-[24px] font-semibold leading-tight">Start with what the operator told you</h2>
-            <p className="mt-1.5 max-w-2xl text-[14px] leading-relaxed text-ink-2">
-              Add the listing, the operator’s voice note and the written terms for each PG. CHECKOUT extracts every term, ties it to its source and flags contradictions — then you can compare.
-            </p>
+            <Eyebrow>{t('ws.onboard.eyebrow')}</Eyebrow>
+            <h2 className="mt-1 font-display text-[24px] font-semibold leading-tight">{t('ws.onboard.title')}</h2>
+            <p className="mt-1.5 max-w-2xl text-[14px] leading-relaxed text-ink-2">{t('ws.onboard.body')}</p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2 md:grid-cols-4">
               {[
-                { label: 'Paste a listing', icon: 'text' as const, offer: 'A' as OfferId, tab: 'listing' as const },
-                { label: 'Add a voice note', icon: 'mic' as const, offer: 'A' as OfferId, tab: 'voice' as const },
-                { label: 'Add an agreement', icon: 'photo' as const, offer: 'B' as OfferId, tab: 'doc' as const },
-                { label: 'Enter terms by hand', icon: 'edit' as const, offer: 'B' as OfferId, tab: 'manual' as const },
+                { label: t('ws.onboard.listing'), icon: 'text' as const, offer: 'A' as OfferId, tab: 'listing' as const },
+                { label: t('ws.onboard.voice'), icon: 'mic' as const, offer: 'A' as OfferId, tab: 'voice' as const },
+                { label: t('ws.onboard.agreement'), icon: 'photo' as const, offer: 'B' as OfferId, tab: 'doc' as const },
+                { label: t('ws.onboard.manual'), icon: 'edit' as const, offer: 'B' as OfferId, tab: 'manual' as const },
               ].map((b) => (
                 <button
                   key={b.label}
@@ -409,21 +442,22 @@ export function Workspace({ sessionId }: { sessionId: string }) {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="max-w-2xl space-y-1.5">
               <p>
-                <strong className="text-ink-2">Privacy:</strong> your recordings, documents and replies are private to this browser session. Operator links show only the question, their PG’s name and your stay dates. Nothing is shared unless you create a share link, and shared reports exclude recordings and personal details.
+                <strong className="text-ink-2">{t('ws.footer.privacyTitle')}</strong>{t('ws.footer.privacy')}
               </p>
               <p>
-                <strong className="text-ink-2">Not legal advice:</strong> CHECKOUT compares the terms you provide. It cannot establish whether a clause is enforceable or guarantee that a deposit will be refunded.
+                <strong className="text-ink-2">{t('ws.footer.legalTitle')}</strong>{t('ws.footer.legal')}
               </p>
               <p>
-                <strong className="text-ink-2">AI usage:</strong> {view.aiSummary.calls} Sarvam calls for this comparison · est. ₹{view.aiSummary.estCostInr.toFixed(2)} · {(view.aiSummary.latencyMs / 1000).toFixed(1)}s total model time. Money is calculated by deterministic code, not by a model.
+                <strong className="text-ink-2">{t('ws.footer.aiTitle')}</strong>
+                {t('ws.footer.ai', { calls: view.aiSummary.calls, cost: view.aiSummary.estCostInr.toFixed(2), secs: (view.aiSummary.latencyMs / 1000).toFixed(1) })}
               </p>
             </div>
             <div className="flex shrink-0 flex-col gap-2">
               <Link href={`/c/${session.id}/export`} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-rule-strong bg-surface px-3 text-[13px] font-medium text-ink hover:border-ink">
-                <Icon name="printer" size={14} /> Export &amp; print
+                <Icon name="printer" size={14} /> {t('ws.footer.exportPrint')}
               </Link>
               <button type="button" onClick={deleteComparison} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-stamp/30 bg-surface px-3 text-[13px] font-medium text-stamp hover:bg-stamp-tint">
-                <Icon name="trash" size={14} /> Delete everything
+                <Icon name="trash" size={14} /> {t('ws.footer.delete')}
               </button>
             </div>
           </div>
@@ -434,14 +468,14 @@ export function Workspace({ sessionId }: { sessionId: string }) {
       <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-surface/95 px-3 py-2 backdrop-blur lg:hidden" aria-label="Quick navigation">
         <div className="mx-auto flex max-w-md items-center gap-2">
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium text-ink-2 hover:bg-surface-2">
-            <Icon name="scale" size={16} /> Verdict
+            <Icon name="scale" size={16} /> {t('ws.nav.verdict')}
           </button>
           <button type="button" onClick={() => scrollTo('departure')} className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium text-ink-2 hover:bg-surface-2">
-            <Icon name="clock" size={16} /> Departure
+            <Icon name="clock" size={16} /> {t('ws.nav.departure')}
           </button>
           {decisiveOffer ? (
             <button type="button" onClick={() => scrollTo('question')} className="flex h-11 flex-[1.3] items-center justify-center gap-1.5 rounded-lg bg-exit text-[13px] font-medium text-white hover:bg-exit-2">
-              <Icon name="question" size={16} /> Ask PG {decisiveOffer}
+              <Icon name="question" size={16} /> {t('ws.nav.ask', { id: decisiveOffer })}
             </button>
           ) : null}
         </div>
@@ -485,7 +519,7 @@ export function Workspace({ sessionId }: { sessionId: string }) {
           applyView(next);
           setPreviewCheckOut(null);
           setStayEditorOpen(false);
-          toast(`Stay saved. ${next.comparison.summary}`, 'success');
+          toast(`${t('corr.saved')} ${next.comparison.summary}`, 'success');
         }}
       />
 
@@ -505,6 +539,7 @@ function StayEditorSheet({
   view: SessionViewData;
   onSaved: (v: SessionViewData) => void;
 }) {
+  const { t } = useI18n();
   const [checkIn, setCheckIn] = React.useState(view.session.stay.checkIn);
   const [checkOut, setCheckOut] = React.useState(view.session.stay.checkOut);
   const [city, setCity] = React.useState(view.session.stay.city ?? '');
@@ -528,33 +563,33 @@ function StayEditorSheet({
       const next = await apiFetch<SessionViewData>(`/api/sessions/${view.session.id}/stay`, { method: 'PATCH', ...jsonBody({ checkIn, checkOut, city }) });
       onSaved(next);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not save the stay.');
+      setError(err instanceof ApiError ? err.message : t('ws.stayError'));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Sheet open={open} onClose={onClose} width="max-w-md" side="bottom" title="Your stay">
+    <Sheet open={open} onClose={onClose} width="max-w-md" side="bottom" title={t('ws.stay.title')}>
       <form onSubmit={save} className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Check-in" htmlFor="stay-ci">
+          <Field label={t('landing.checkIn')} htmlFor="stay-ci">
             <input id="stay-ci" type="date" required value={checkIn} onChange={(e) => setCheckIn(e.target.value)} className={inputClass} />
           </Field>
-          <Field label="Check-out (exclusive)" htmlFor="stay-co" hint="The day you hand the keys back — that night is not charged.">
+          <Field label={t('landing.checkOut')} htmlFor="stay-co" hint={t('ws.stay.checkOutHint')}>
             <input id="stay-co" type="date" required value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className={inputClass} />
           </Field>
         </div>
-        <Field label="City (optional)" htmlFor="stay-city">
+        <Field label={t('landing.cityOptional')} htmlFor="stay-city">
           <input id="stay-city" value={city} onChange={(e) => setCity(e.target.value)} className={inputClass} maxLength={60} />
         </Field>
         {error ? <div className="rounded-lg border border-stamp/30 bg-stamp-tint px-3 py-2 text-sm text-stamp-2">{error}</div> : null}
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {t('ws.stay.cancel')}
           </Button>
           <Button type="submit" variant="primary" loading={busy} icon="check">
-            Save stay
+            {t('ws.stay.save')}
           </Button>
         </div>
       </form>

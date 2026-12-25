@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { buildSessionView, checkOrigin, errorResponse, handleError, json, requireSession } from '@/lib/api';
+import { viewForRequest, checkOrigin, errorResponse, handleError, json, requireSession } from '@/lib/api';
 import { loadSession, removeEvidence } from '@/lib/session/service';
 
 export const runtime = 'nodejs';
@@ -12,7 +12,7 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: stri
   if (auth instanceof Response) return auth;
   try {
     const session = await removeEvidence(id, evidenceId);
-    return json(await buildSessionView(session));
+    return json(await viewForRequest(session, req));
   } catch (e) {
     return handleError(e);
   }

@@ -10,10 +10,30 @@ export class ApiError extends Error {
   }
 }
 
+/** Current UI language stored by the i18n provider (used to request localized server views). */
+export function currentApiLang(): 'en-IN' | 'te-IN' | 'hi-IN' {
+  try {
+    const s = typeof window !== 'undefined' ? window.localStorage.getItem('checkout_ui_lang') : null;
+    if (s === 'te') return 'te-IN';
+    if (s === 'hi') return 'hi-IN';
+  } catch {
+    // ignore
+  }
+  return 'en-IN';
+}
+
+function withLangParam(url: string): string {
+  if (!url.startsWith('/api/')) return url;
+  const lang = currentApiLang();
+  if (lang === 'en-IN') return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}lang=${encodeURIComponent(lang)}`;
+}
+
 export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(url, {
+    res = await fetch(withLangParam(url), {
       ...init,
       headers: {
         ...(init?.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),

@@ -1,0 +1,24 @@
+import { chromium } from 'playwright';
+import path from 'node:path';
+const base = process.env.BASE_URL || 'http://localhost:3000';
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+await page.goto(base, { waitUntil: 'networkidle' });
+await page.locator('header select').first().selectOption('te');
+await page.waitForTimeout(400);
+await page.screenshot({ path: path.resolve('docs/screenshots/15-mobile-landing-telugu.png') });
+await page.locator('button.bg-exit').first().click();
+await page.waitForURL(/\/c\/ses_/, { timeout: 120000 });
+await page.waitForSelector('#verdict-title', { timeout: 60000 });
+await page.waitForFunction(() => {
+  const el = document.querySelector('#question p.font-telugu');
+  return !!el && el.textContent.length > 30;
+}, null, { timeout: 60000 });
+await page.waitForTimeout(1200);
+const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+console.log('horizontal overflow px:', overflow, 'errors:', JSON.stringify(errors));
+await page.screenshot({ path: path.resolve('docs/screenshots/16-mobile-verdict-telugu.png') });
+await browser.close();

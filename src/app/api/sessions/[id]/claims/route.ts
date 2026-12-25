@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { buildSessionView, checkOrigin, errorResponse, handleError, json, readJsonBody, requireSession } from '@/lib/api';
+import { viewForRequest, checkOrigin, errorResponse, handleError, json, readJsonBody, requireSession } from '@/lib/api';
 import { assumeNoOtherFees, chooseClaim, clearResolution, correctClaim, SessionValidationError, loadSession } from '@/lib/session/service';
 import type { ClaimValue, DeductionRule, OfferId, TermKey } from '@/lib/engine/types';
 import { TERM_KEYS } from '@/lib/engine/types';
@@ -79,24 +79,24 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
 
     if (action === 'assume-no-other-fees') {
       const session = await assumeNoOtherFees(id, offerId);
-      return json(await buildSessionView(session));
+      return json(await viewForRequest(session, req));
     }
     const term = body.term as TermKey;
     if (!TERM_KEYS.includes(term)) return errorResponse(400, 'invalid', 'Unknown term.');
     if (action === 'revert') {
       const session = await clearResolution(id, offerId, term);
-      return json(await buildSessionView(session));
+      return json(await viewForRequest(session, req));
     }
     if (action === 'choose') {
       const claimId = String(body.claimId ?? '');
       if (!claimId) return errorResponse(400, 'invalid', 'Missing claim.');
       const session = await chooseClaim(id, offerId, term, claimId);
-      return json(await buildSessionView(session));
+      return json(await viewForRequest(session, req));
     }
     if (action === 'correct') {
       const value = buildValue(term, body);
       const session = await correctClaim(id, { offerId, term, value, note: typeof body.note === 'string' ? body.note.slice(0, 300) : undefined });
-      return json(await buildSessionView(session));
+      return json(await viewForRequest(session, req));
     }
     return errorResponse(400, 'invalid', 'Unknown action.');
   } catch (e) {

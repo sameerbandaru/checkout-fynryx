@@ -5,7 +5,8 @@ import type { OfferId, TermKey } from '@/lib/engine/types';
 import type { SessionViewData } from '@/lib/client/types';
 import { Button, Field, Icon, Select, Sheet, inputClass } from '../ui';
 import { ApiError, apiFetch, jsonBody } from '@/lib/client/api';
-import { TERM_LABELS } from './EvidenceDrawer';
+import { useI18n } from '@/lib/i18n';
+import type { TKey } from '@/lib/i18n';
 
 export function CorrectionDialog({
   view,
@@ -20,6 +21,7 @@ export function CorrectionDialog({
   onUpdated: (v: SessionViewData) => void;
   onToast: (text: string, tone?: 'info' | 'error' | 'success') => void;
 }) {
+  const { t } = useI18n();
   const { session } = view;
   const [amount, setAmount] = React.useState('');
   const [months, setMonths] = React.useState('');
@@ -79,10 +81,10 @@ export function CorrectionDialog({
       }
       const next = await apiFetch<SessionViewData>(`/api/sessions/${session.id}/claims`, { method: 'POST', ...jsonBody(payload) });
       onUpdated(next);
-      onToast(`Saved. ${next.comparison.summary}`, 'success');
+      onToast(`${t('corr.saved')} ${next.comparison.summary}`, 'success');
       onClose();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not save this correction.');
+      setError(err instanceof ApiError ? err.message : t('corr.error'));
     } finally {
       setBusy(false);
     }
@@ -98,10 +100,10 @@ export function CorrectionDialog({
         ...jsonBody({ action: 'revert', offerId: target.offerId, term: target.term }),
       });
       onUpdated(next);
-      onToast(`Reverted. ${next.comparison.summary}`);
+      onToast(`${t('corr.reverted')} ${next.comparison.summary}`);
       onClose();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not revert.');
+      setError(err instanceof ApiError ? err.message : t('corr.revertError'));
     } finally {
       setBusy(false);
     }
@@ -120,7 +122,7 @@ export function CorrectionDialog({
           <div className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-ink-3">
             PG {target.offerId} · {offer.name}
           </div>
-          <div className="font-display text-[21px] font-semibold leading-tight">Correct {TERM_LABELS[target.term].toLowerCase()}</div>
+          <div className="font-display text-[21px] font-semibold leading-tight">{t('corr.title', { term: t(`term.${target.term}` as TKey) })}</div>
         </div>
       }
     >
@@ -128,46 +130,46 @@ export function CorrectionDialog({
         <div className="flex gap-2.5 rounded-lg border border-amber/30 bg-amber-tint/60 px-3 py-2.5 text-[13px] leading-relaxed text-amber">
           <Icon name="info" size={16} className="mt-0.5 shrink-0" />
           <span>
-            Your correction is marked as <strong>your assumption</strong> — it is not verified against a source. The original evidence stays on record, and you can revert at any time.
+            {t('corr.warn')} <strong>{t('corr.warnStrong')}</strong> {t('corr.warn2')}
           </span>
         </div>
 
         {target.term === 'rent' || target.term === 'deposit' ? (
-          <Field label={target.term === 'rent' ? 'Monthly rent (₹)' : 'Security deposit (₹)'} htmlFor="amt">
+          <Field label={target.term === 'rent' ? t('corr.rentLabel') : t('corr.depositLabel')} htmlFor="amt">
             <input id="amt" inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value)} className={inputClass} placeholder={target.term === 'rent' ? '8000' : '10000'} />
           </Field>
         ) : null}
 
         {target.term === 'minimum_stay' ? (
-          <Field label="Minimum stay (months)" htmlFor="mo">
+          <Field label={t('corr.minMonths')} htmlFor="mo">
             <input id="mo" inputMode="numeric" required value={months} onChange={(e) => setMonths(e.target.value)} className={inputClass} placeholder="6" />
           </Field>
         ) : null}
 
         {target.term === 'notice_period' ? (
-          <Field label="Notice period (days)" htmlFor="dy">
+          <Field label={t('corr.noticeDays')} htmlFor="dy">
             <input id="dy" inputMode="numeric" required value={days} onChange={(e) => setDays(e.target.value)} className={inputClass} placeholder="30" />
           </Field>
         ) : null}
 
         {target.term === 'early_exit_deduction' ? (
           <>
-            <Field label="What happens to the deposit if you leave early?" htmlFor="rk">
+            <Field label={t('corr.ruleLabel')} htmlFor="rk">
               <Select id="rk" value={ruleKind} onChange={(e) => setRuleKind(e.target.value)}>
-                <option value="none">Full deposit is returned whenever I leave</option>
-                <option value="full_deposit_before_months">Entire deposit forfeited if I leave before the lock-in</option>
-                <option value="fixed_before_months">A fixed amount is deducted if I leave before the lock-in</option>
-                <option value="unknown_before_months">Returned after the lock-in; earlier is not addressed</option>
-                <option value="unknown">Not clear from the terms</option>
+                <option value="none">{t('add.manual.ruleNone')}</option>
+                <option value="full_deposit_before_months">{t('add.manual.ruleFull')}</option>
+                <option value="fixed_before_months">{t('add.manual.ruleFixed')}</option>
+                <option value="unknown_before_months">{t('add.manual.ruleUnknownBefore')}</option>
+                <option value="unknown">{t('add.manual.ruleUnknown')}</option>
               </Select>
             </Field>
             {needsMonths ? (
-              <Field label="Lock-in length (months)" htmlFor="rm">
+              <Field label={t('corr.lockMonths')} htmlFor="rm">
                 <input id="rm" inputMode="numeric" required value={ruleMonths} onChange={(e) => setRuleMonths(e.target.value)} className={inputClass} placeholder="6" />
               </Field>
             ) : null}
             {ruleKind === 'fixed_before_months' ? (
-              <Field label="Amount deducted (₹)" htmlFor="ra">
+              <Field label={t('corr.deductAmount')} htmlFor="ra">
                 <input id="ra" inputMode="numeric" required value={ruleAmount} onChange={(e) => setRuleAmount(e.target.value)} className={inputClass} placeholder="2500" />
               </Field>
             ) : null}
@@ -176,12 +178,12 @@ export function CorrectionDialog({
 
         {target.term === 'other_fees' ? (
           <div className="rounded-lg border border-rule bg-surface-2 px-3.5 py-3 text-[14px] text-ink-2">
-            Confirm that <strong>no other charges</strong> apply beyond the rent (no maintenance, electricity, one-time or registration fees). This is treated as your assumption.
+            {t('corr.noFeesConfirm')} <strong>{t('corr.noFeesStrong')}</strong> {t('corr.noFeesConfirm2')}
           </div>
         ) : null}
 
-        <Field label="Note (optional)" hint="e.g. “Operator confirmed this on a call on 27 Dec”." htmlFor="note">
-          <input id="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} className={inputClass} placeholder="Where did this value come from?" />
+        <Field label={t('corr.noteLabel')} hint={t('corr.noteHint')} htmlFor="note">
+          <input id="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} className={inputClass} placeholder={t('corr.notePlaceholder')} />
         </Field>
 
         {error ? (
@@ -194,16 +196,16 @@ export function CorrectionDialog({
           <div>
             {resolution ? (
               <Button type="button" variant="ghost" size="sm" icon="rotate" onClick={revert} loading={busy}>
-                Revert to evidence
+                {t('corr.revert')}
               </Button>
             ) : null}
           </div>
           <div className="flex gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>
-              Cancel
+              {t('corr.cancel')}
             </Button>
             <Button type="submit" variant="primary" loading={busy} icon="check">
-              Save correction
+              {t('corr.save')}
             </Button>
           </div>
         </div>

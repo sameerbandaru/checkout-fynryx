@@ -139,9 +139,12 @@ docs/                architecture, judge walkthrough, Sarvam usage, demo script,
 
 ## Supported languages
 
-- **Telugu, Hindi, English end-to-end for the task:** code-mixed voice notes (Saaras), translation (Mayura), the decisive question and follow-ups in the operator’s language, spoken verdicts and question playback (Bulbul), operator page in the question’s language with English toggle, original + English side-by-side for every quote.
-- **Interface chrome is English.** Telugu/Hindi are used for the content that matters (evidence, questions, spoken summaries, operator page). Evidence in other Saaras languages can be transcribed by choosing the matching language, but extraction prompts and the question templates are tuned for Telugu, Hindi and English.
-- Amounts and dates are checked after translation; if a number changes, the UI warns instead of silently using the translation.
+- **Telugu, Hindi and English across the interface and the task.** The language selector (landing header and workspace header) switches the whole UI, the drafted question, the spoken summary and the operator page. Telugu and Hindi UI strings are hand-written in `src/lib/i18n/` (type-checked for completeness against the English keys); dynamic content produced by the engine or the models — verdict summary, scenario labels, conflict explanations, claim labels, history, reply explanations — is translated on the server through Mayura with a persistent cache (`src/lib/session/localize.ts`).
+- **Operator page follows the question’s language.** A Telugu question opens a Telugu operator page with an English toggle; Hindi opens Hindi.
+- **Evidence stays bilingual:** original transcript/text/clause beside its English translation; clicking a claim plays the original phrase.
+- **Amount safety:** every translated string is checked with a number-preservation rule. Mayura sometimes writes digits as words (“30” → “ముప్పై”); when our check cannot confirm the number, that line is deliberately kept in English rather than shown with an unverified figure. This is why a few numeric labels (e.g. “₹10,000 deposit (described as refundable)”) can appear in English inside an otherwise Telugu screen.
+- **PDF/share report content is English** (the report is meant for sharing/printing); its surrounding chrome is localized.
+- Evidence in other Saaras languages can be transcribed by choosing the matching language, but extraction prompts and question templates are tuned for Telugu, Hindi and English.
 
 ---
 
@@ -224,6 +227,7 @@ The sample artifacts are bundled via `outputFileTracingIncludes` in `next.config
 ## Docs
 
 - [Judge walkthrough](docs/JUDGE-WALKTHROUGH.md) — 2-minute path, challenges, reset.
+- [Telugu / Hindi UI notes](docs/I18N.md) — what is localized, how dynamic strings are translated and verified, and the honest limits.
 - [Architecture](docs/ARCHITECTURE.md) — data model, engine rules, trust boundaries.
 - [Sarvam usage](docs/SARVAM-USAGE.md) — every API mapped to a feature, prompt rules, live observations and fixes.
 - [Demo script](docs/DEMO-SCRIPT.md) — shot list for a 2-minute recording (ready to record).

@@ -5,16 +5,18 @@ import type { OfferId } from '@/lib/engine/types';
 import type { SessionViewData } from '@/lib/client/types';
 import { ApiError, apiFetch, jsonBody } from '@/lib/client/api';
 import { BLUR_WARN_THRESHOLD, sharpnessScore } from '@/lib/client/imageQuality';
+import { useI18n } from '@/lib/i18n';
+import type { TKey } from '@/lib/i18n';
 import { Button, Field, Icon, Select, Sheet, inputClass, textareaClass } from '../ui';
 
 type Tab = 'listing' | 'voice' | 'doc' | 'record' | 'manual';
 
-const TABS: { id: Tab; label: string; icon: 'text' | 'mic' | 'photo' | 'record' | 'edit' }[] = [
-  { id: 'listing', label: 'Listing text', icon: 'text' },
-  { id: 'voice', label: 'Voice note', icon: 'mic' },
-  { id: 'doc', label: 'Agreement photo / PDF', icon: 'photo' },
-  { id: 'record', label: 'Record voice', icon: 'record' },
-  { id: 'manual', label: 'Enter terms', icon: 'edit' },
+const TABS: { id: Tab; key: TKey; icon: 'text' | 'mic' | 'photo' | 'record' | 'edit' }[] = [
+  { id: 'listing', key: 'add.tab.listing', icon: 'text' },
+  { id: 'voice', key: 'add.tab.voice', icon: 'mic' },
+  { id: 'doc', key: 'add.tab.doc', icon: 'photo' },
+  { id: 'record', key: 'add.tab.record', icon: 'record' },
+  { id: 'manual', key: 'add.tab.manual', icon: 'edit' },
 ];
 
 export function AddEvidenceSheet({
@@ -34,6 +36,7 @@ export function AddEvidenceSheet({
   onUpdated: (v: SessionViewData) => void;
   onToast: (text: string, tone?: 'info' | 'error' | 'success') => void;
 }) {
+  const { t } = useI18n();
   const { session } = view;
   const [offerId, setOfferId] = React.useState<OfferId>(initialOfferId);
   const [tab, setTab] = React.useState<Tab>('listing');
@@ -105,13 +108,7 @@ export function AddEvidenceSheet({
   async function upload(kind: 'voice' | 'document' | 'text', form: FormData) {
     setBusy(true);
     setError(null);
-    setStage(
-      kind === 'voice'
-        ? 'Transcribing with Sarvam Saaras and extracting terms…'
-        : kind === 'document'
-          ? 'Reading the document with Sarvam Document AI…'
-          : 'Reading the text and extracting terms…',
-    );
+    setStage(kind === 'voice' ? t('add.stage.voice') : kind === 'document' ? t('add.stage.doc') : t('add.stage.text'));
     try {
       const res = await apiFetch<{ result: { warnings?: string[]; claimsAdded: number; processingMode: string }; view: SessionViewData | null }>(`/api/sessions/${session.id}/evidence`, {
         method: 'POST',
@@ -120,13 +117,18 @@ export function AddEvidenceSheet({
       if (res.view) onUpdated(res.view);
       const warns = res.result.warnings ?? [];
       onToast(
-        `${kind === 'voice' ? 'Voice note' : kind === 'document' ? 'Document' : 'Listing'} added · ${res.result.claimsAdded} term${res.result.claimsAdded === 1 ? '' : 's'} extracted${res.result.processingMode === 'cached' ? ' (saved extraction from a real run)' : ''}.${warns.length ? ' ' + warns[0] : ''}`,
+        t('add.toast.added', {
+          kind: kind === 'voice' ? t('add.toast.kindVoice') : kind === 'document' ? t('add.toast.kindDoc') : t('add.toast.kindListing'),
+          n: res.result.claimsAdded,
+          mode: res.result.processingMode === 'cached' ? t('add.toast.cached') : '',
+          warn: warns.length ? ' ' + warns[0] : '',
+        }),
         'success',
       );
       resetInputs();
       onClose();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not process this evidence. Please try again.');
+      setError(e instanceof ApiError ? e.message : t('add.errorGeneric'));
     } finally {
       setBusy(false);
       setStage('');
@@ -136,7 +138,7 @@ export function AddEvidenceSheet({
   async function submitListing(e: React.FormEvent) {
     e.preventDefault();
     if (!text.trim()) {
-      setError('Paste the listing or message text first.');
+      setError(t('add.errorListing'));
       return;
     }
     const form = new FormData();
@@ -152,7 +154,7 @@ export function AddEvidenceSheet({
     e.preventDefault();
     const f = tab === 'record' ? (recBlob ? new File([recBlob], 'voice-note.webm', { type: recBlob.type || 'audio/webm' }) : null) : file;
     if (!f) {
-      setError(tab === 'record' ? 'Record a voice note first.' : 'Choose an audio file first.');
+      setError(tab === 'record' ? t('add.rec.chooseFirst') : t('add.errorVoice'));
       return;
     }
     const form = new FormData();
@@ -167,7 +169,7 @@ export function AddEvidenceSheet({
   async function submitDoc(e: React.FormEvent) {
     e.preventDefault();
     if (!file) {
-      setError('Choose a photo or PDF of the agreement.');
+      setError(t('add.errorDoc'));
       return;
     }
     const form = new FormData();
@@ -184,7 +186,7 @@ export function AddEvidenceSheet({
     setRecError(null);
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-        setRecError('Recording is not supported in this browser. Upload an audio file instead.');
+        setRecError(t('add.rec.unsupported'));
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -207,7 +209,7 @@ export function AddEvidenceSheet({
       setRecSeconds(0);
       timerRef.current = setInterval(() => setRecSeconds((s) => s + 1), 1000);
     } catch {
-      setRecError('Microphone permission was not granted. You can upload an audio file instead.');
+      setRecError(t('add.rec.micError'));
     }
   }
 
@@ -221,7 +223,7 @@ export function AddEvidenceSheet({
     e.preventDefault();
     setBusy(true);
     setError(null);
-    setStage('Saving your terms…');
+    setStage(t('add.manual.saving'));
     try {
       let latest: SessionViewData | null = null;
       const post = async (payload: Record<string, unknown>) => {
@@ -236,14 +238,14 @@ export function AddEvidenceSheet({
       if (mNoFees) await post({ action: 'assume-no-other-fees', offerId, term: 'other_fees' });
       if (latest) {
         onUpdated(latest);
-        onToast('Terms saved as your assumptions. You can replace them with evidence later.', 'success');
+        onToast(t('add.manual.saved'), 'success');
         resetInputs();
         onClose();
       } else {
-        setError('Enter at least one term.');
+        setError(t('add.manual.atLeastOne'));
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not save these terms.');
+      setError(err instanceof ApiError ? err.message : t('add.manual.saveError'));
     } finally {
       setBusy(false);
       setStage('');
@@ -262,14 +264,14 @@ export function AddEvidenceSheet({
       width="max-w-2xl"
       title={
         <div>
-          <div className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-ink-3">Add evidence</div>
-          <div className="font-display text-[22px] font-semibold leading-tight">What did {offerName} say?</div>
+          <div className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-ink-3">{t('add.eyebrow')}</div>
+          <div className="font-display text-[22px] font-semibold leading-tight">{t('add.title', { name: offerName })}</div>
         </div>
       }
     >
       {/* Offer selector */}
       <div className="mb-4 flex items-center gap-2">
-        <span className="text-[13px] text-ink-2">This belongs to</span>
+        <span className="text-[13px] text-ink-2">{t('add.belongsTo')}</span>
         <div className="inline-flex rounded-lg border border-rule bg-surface-2 p-0.5">
           {(['A', 'B'] as const).map((id) => (
             <button
@@ -285,21 +287,21 @@ export function AddEvidenceSheet({
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 overflow-x-auto no-scrollbar border-b border-rule pb-2" role="tablist" aria-label="Evidence type">
-        {TABS.map((t) => (
+      <div className="flex gap-1 overflow-x-auto no-scrollbar border-b border-rule pb-2" role="tablist" aria-label={t('add.eyebrow')}>
+        {TABS.map((tabItem) => (
           <button
-            key={t.id}
+            key={tabItem.id}
             type="button"
             role="tab"
-            aria-selected={tab === t.id}
+            aria-selected={tab === tabItem.id}
             onClick={() => {
-              setTab(t.id);
+              setTab(tabItem.id);
               setError(null);
             }}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors ${tab === t.id ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors ${tab === tabItem.id ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'}`}
           >
-            <Icon name={t.icon} size={15} />
-            {t.label}
+            <Icon name={tabItem.icon} size={15} />
+            {t(tabItem.key)}
           </button>
         ))}
       </div>
@@ -307,32 +309,32 @@ export function AddEvidenceSheet({
       <div className="mt-4">
         {tab === 'listing' ? (
           <form onSubmit={submitListing} className="space-y-3">
-            <Field label="Paste the listing or a message" hint="English, Telugu, Hindi or a mix — the language is detected automatically." htmlFor="listing-text">
-              <textarea id="listing-text" value={text} onChange={(e) => setText(e.target.value)} rows={7} className={textareaClass} placeholder={'e.g. Single room · Rent ₹8,000/month · Deposit ₹10,000 refundable · Minimum stay 6 months…'} maxLength={20000} />
+            <Field label={t('add.listing.label')} hint={t('add.listing.hint')} htmlFor="listing-text">
+              <textarea id="listing-text" value={text} onChange={(e) => setText(e.target.value)} rows={7} className={textareaClass} placeholder={t('add.listing.placeholder')} maxLength={20000} />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Label (optional)" htmlFor="listing-title">
-                <input id="listing-title" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} placeholder="e.g. MagicBricks listing" maxLength={80} />
+              <Field label={t('add.listing.titleLabel')} htmlFor="listing-title">
+                <input id="listing-title" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} placeholder={t('add.listing.titlePlaceholder')} maxLength={80} />
               </Field>
-              <Field label="Language" htmlFor="listing-lang">
+              <Field label={t('add.language')} htmlFor="listing-lang">
                 <Select id="listing-lang" value={language} onChange={(e) => setLanguage(e.target.value)}>
-                  <option value="auto">Detect automatically</option>
-                  <option value="en-IN">English</option>
-                  <option value="te-IN">Telugu</option>
-                  <option value="hi-IN">Hindi</option>
+                  <option value="auto">{t('add.langAuto')}</option>
+                  <option value="en-IN">{t('add.langEn')}</option>
+                  <option value="te-IN">{t('add.langTe')}</option>
+                  <option value="hi-IN">{t('add.langHi')}</option>
                 </Select>
               </Field>
             </div>
-            <PrivacyNote text="Pasted text is sent to Sarvam 105B to extract terms. It is stored only for this comparison and you can delete it at any time." />
+            <PrivacyNote text={t('add.listing.privacy')} />
             <Button type="submit" variant="primary" icon="sparkle" loading={busy}>
-              {busy ? stage : 'Read this listing'}
+              {busy ? stage : t('add.readListing')}
             </Button>
           </form>
         ) : null}
 
         {tab === 'voice' ? (
           <form onSubmit={submitVoice} className="space-y-3">
-            <Field label="Upload the operator’s voice note" hint="WAV, MP3, M4A, WebM, OGG or FLAC · up to 15 MB. Telugu-English code-mixed speech is supported." htmlFor="voice-file">
+            <Field label={t('add.voice.label')} hint={t('add.voice.hint')} htmlFor="voice-file">
               <input
                 id="voice-file"
                 type="file"
@@ -342,27 +344,27 @@ export function AddEvidenceSheet({
               />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Spoken language" htmlFor="voice-lang">
+              <Field label={t('add.voice.spoken')} htmlFor="voice-lang">
                 <Select id="voice-lang" value={voiceLang} onChange={(e) => setVoiceLang(e.target.value)}>
-                  <option value="te-IN">Telugu (with English words)</option>
-                  <option value="hi-IN">Hindi (with English words)</option>
-                  <option value="en-IN">English</option>
+                  <option value="te-IN">{t('add.voice.langTe')}</option>
+                  <option value="hi-IN">{t('add.voice.langHi')}</option>
+                  <option value="en-IN">{t('add.langEn')}</option>
                 </Select>
               </Field>
-              <Field label="Label (optional)" htmlFor="voice-title">
-                <input id="voice-title" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} placeholder="e.g. Operator voice note" maxLength={80} />
+              <Field label={t('add.listing.titleLabel')} htmlFor="voice-title">
+                <input id="voice-title" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} placeholder={t('add.voice.titlePlaceholder')} maxLength={80} />
               </Field>
             </div>
-            <PrivacyNote text="Audio is sent to Sarvam Saaras for transcription with word timestamps, then to Mayura for translation and Sarvam 105B for term extraction. It is stored only for this comparison and never shared with operator links." />
+            <PrivacyNote text={t('add.voice.privacy')} />
             <Button type="submit" variant="primary" icon="sparkle" loading={busy}>
-              {busy ? stage : 'Transcribe & extract terms'}
+              {busy ? stage : t('add.voice.submit')}
             </Button>
           </form>
         ) : null}
 
         {tab === 'doc' ? (
           <form onSubmit={submitDoc} className="space-y-3">
-            <Field label="Upload a photo or PDF of the agreement / written terms" hint="JPG, PNG, WebP or PDF · up to 15 MB. A clear, well-lit photo works best." htmlFor="doc-file">
+            <Field label={t('add.doc.label')} hint={t('add.doc.hint')} htmlFor="doc-file">
               <input
                 id="doc-file"
                 type="file"
@@ -383,16 +385,16 @@ export function AddEvidenceSheet({
               <div className="flex items-start gap-2 rounded-lg border border-amber/40 bg-amber-tint/70 px-3 py-2.5 text-[13px] leading-relaxed text-amber" role="alert">
                 <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
                 <span>
-                  <strong>This photo looks blurry.</strong> Amounts may be misread. Retake it in good light if you can — or continue, and CHECKOUT will flag the photo so you can check every extracted value against the original.
+                  <strong>{t('add.doc.blurryTitle')}</strong>{t('add.doc.blurryBody')}
                 </span>
               </div>
             ) : null}
-            <Field label="Label (optional)" htmlFor="doc-title">
-              <input id="doc-title" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} placeholder="e.g. Licence agreement, page 1" maxLength={80} />
+            <Field label={t('add.listing.titleLabel')} htmlFor="doc-title">
+              <input id="doc-title" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} placeholder={t('add.doc.titlePlaceholder')} maxLength={80} />
             </Field>
-            <PrivacyNote text="The document is sent to Sarvam Document AI Extract, which returns the fields it finds with a confidence score and the page region where each one appears. The original stays private to this comparison." />
+            <PrivacyNote text={t('add.doc.privacy')} />
             <Button type="submit" variant="primary" icon="sparkle" loading={busy}>
-              {busy ? stage : 'Read this document'}
+              {busy ? stage : t('add.doc.submit')}
             </Button>
           </form>
         ) : null}
@@ -405,9 +407,9 @@ export function AddEvidenceSheet({
                   <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-stamp/40 bg-stamp-tint text-stamp">
                     <Icon name="mic" size={26} />
                   </span>
-                  <p className="mt-1 text-[14px] text-ink-2">Record the operator speaking in person or on speakerphone.</p>
+                  <p className="mt-1 text-[14px] text-ink-2">{t('add.rec.prompt')}</p>
                   <Button type="button" variant="stamp" icon="record" onClick={startRecording} className="mt-1">
-                    Start recording
+                    {t('add.rec.start')}
                   </Button>
                 </div>
               ) : null}
@@ -417,16 +419,16 @@ export function AddEvidenceSheet({
                     <span className="h-2.5 w-2.5 rounded-full bg-stamp animate-pulse-dot" />
                     {String(Math.floor(recSeconds / 60)).padStart(2, '0')}:{String(recSeconds % 60).padStart(2, '0')}
                   </span>
-                  <p className="text-[13px] text-ink-2">Recording… tap stop when they finish.</p>
+                  <p className="text-[13px] text-ink-2">{t('add.rec.recording')}</p>
                   <Button type="button" variant="primary" icon="stop" onClick={stopRecording} className="mt-1">
-                    Stop recording
+                    {t('add.rec.stop')}
                   </Button>
                 </div>
               ) : null}
               {recState === 'done' && recUrl ? (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-[13.5px] text-exit-2">
-                    <Icon name="check" size={16} /> Recorded {recSeconds}s
+                    <Icon name="check" size={16} /> {t('add.rec.done', { s: recSeconds })}
                   </div>
                   <audio controls src={recUrl} className="w-full" />
                   <div className="flex gap-2">
@@ -442,7 +444,7 @@ export function AddEvidenceSheet({
                         setRecSeconds(0);
                       }}
                     >
-                      Record again
+                      {t('add.rec.again')}
                     </Button>
                   </div>
                 </div>
@@ -450,20 +452,20 @@ export function AddEvidenceSheet({
               {recError ? <div className="mt-3 rounded-lg border border-stamp/30 bg-stamp-tint px-3 py-2 text-[13px] text-stamp-2">{recError}</div> : null}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Spoken language" htmlFor="rec-lang">
+              <Field label={t('add.voice.spoken')} htmlFor="rec-lang">
                 <Select id="rec-lang" value={voiceLang} onChange={(e) => setVoiceLang(e.target.value)}>
-                  <option value="te-IN">Telugu (with English words)</option>
-                  <option value="hi-IN">Hindi (with English words)</option>
-                  <option value="en-IN">English</option>
+                  <option value="te-IN">{t('add.voice.langTe')}</option>
+                  <option value="hi-IN">{t('add.voice.langHi')}</option>
+                  <option value="en-IN">{t('add.langEn')}</option>
                 </Select>
               </Field>
-              <Field label="Label (optional)" htmlFor="rec-title">
-                <input id="rec-title" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} placeholder="e.g. Conversation at the PG office" maxLength={80} />
+              <Field label={t('add.listing.titleLabel')} htmlFor="rec-title">
+                <input id="rec-title" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} placeholder={t('add.voice.titlePlaceholder')} maxLength={80} />
               </Field>
             </div>
-            <PrivacyNote text="The recording is sent to Sarvam Saaras for transcription and kept private to this comparison. Recording needs microphone permission; nothing is uploaded until you press the button below." />
+            <PrivacyNote text={t('add.voice.privacy')} />
             <Button type="submit" variant="primary" icon="sparkle" loading={busy} disabled={recState !== 'done'}>
-              {busy ? stage : 'Transcribe & extract terms'}
+              {busy ? stage : t('add.voice.submit')}
             </Button>
           </form>
         ) : null}
@@ -471,44 +473,44 @@ export function AddEvidenceSheet({
         {tab === 'manual' ? (
           <form onSubmit={submitManual} className="space-y-3">
             <p className="text-[13.5px] leading-relaxed text-ink-2">
-              No document or voice note? Enter what you know. These are saved as <strong>your assumptions</strong> and can be replaced by evidence later.
+              {t('add.manual.intro')} <strong>{t('add.manual.introStrong')}</strong> {t('add.manual.intro2')}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Monthly rent (₹)" htmlFor="m-rent">
+              <Field label={t('add.manual.rent')} htmlFor="m-rent">
                 <input id="m-rent" inputMode="numeric" value={mRent} onChange={(e) => setMRent(e.target.value)} className={inputClass} placeholder="8000" />
               </Field>
-              <Field label="Security deposit (₹)" htmlFor="m-dep">
+              <Field label={t('add.manual.deposit')} htmlFor="m-dep">
                 <input id="m-dep" inputMode="numeric" value={mDeposit} onChange={(e) => setMDeposit(e.target.value)} className={inputClass} placeholder="10000" />
               </Field>
-              <Field label="Minimum stay (months)" htmlFor="m-months">
+              <Field label={t('add.manual.months')} htmlFor="m-months">
                 <input id="m-months" inputMode="numeric" value={mMonths} onChange={(e) => setMMonths(e.target.value)} className={inputClass} placeholder="6" />
               </Field>
-              <Field label="If you leave early" htmlFor="m-rule">
+              <Field label={t('add.manual.rule')} htmlFor="m-rule">
                 <Select id="m-rule" value={mRule} onChange={(e) => setMRule(e.target.value)}>
-                  <option value="none">Full deposit returned whenever I leave</option>
-                  <option value="full_deposit_before_months">Entire deposit forfeited before the lock-in</option>
-                  <option value="fixed_before_months">A fixed amount is deducted before the lock-in</option>
-                  <option value="unknown_before_months">Returned after lock-in; earlier not addressed</option>
-                  <option value="unknown">Not clear</option>
+                  <option value="none">{t('add.manual.ruleNone')}</option>
+                  <option value="full_deposit_before_months">{t('add.manual.ruleFull')}</option>
+                  <option value="fixed_before_months">{t('add.manual.ruleFixed')}</option>
+                  <option value="unknown_before_months">{t('add.manual.ruleUnknownBefore')}</option>
+                  <option value="unknown">{t('add.manual.ruleUnknown')}</option>
                 </Select>
               </Field>
               {(mRule === 'full_deposit_before_months' || mRule === 'fixed_before_months' || mRule === 'unknown_before_months') ? (
-                <Field label="Lock-in length (months)" htmlFor="m-rule-months">
+                <Field label={t('add.manual.ruleMonths')} htmlFor="m-rule-months">
                   <input id="m-rule-months" inputMode="numeric" value={mRuleMonths} onChange={(e) => setMRuleMonths(e.target.value)} className={inputClass} placeholder="6" />
                 </Field>
               ) : null}
               {mRule === 'fixed_before_months' ? (
-                <Field label="Amount deducted (₹)" htmlFor="m-rule-amount">
+                <Field label={t('add.manual.ruleAmount')} htmlFor="m-rule-amount">
                   <input id="m-rule-amount" inputMode="numeric" value={mRuleAmount} onChange={(e) => setMRuleAmount(e.target.value)} className={inputClass} placeholder="2500" />
                 </Field>
               ) : null}
             </div>
             <label className="flex items-start gap-2 text-[13.5px] text-ink-2">
               <input type="checkbox" checked={mNoFees} onChange={(e) => setMNoFees(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[color:var(--color-ink)]" />
-              <span>I confirm there are no other charges beyond rent (no maintenance, electricity, one-time or registration fees).</span>
+              <span>{t('add.manual.noFees')}</span>
             </label>
             <Button type="submit" variant="primary" icon="check" loading={busy}>
-              {busy ? stage : 'Save terms'}
+              {busy ? stage : t('add.manual.save')}
             </Button>
           </form>
         ) : null}

@@ -3,6 +3,7 @@
 import React from 'react';
 import type { TranscriptWord } from '@/lib/engine/types';
 import { Icon, langClass } from '../ui';
+import { useI18n } from '@/lib/i18n';
 
 function fmtTime(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -35,6 +36,7 @@ export function TranscriptPlayer({
   startSec?: number | null;
   endSec?: number | null;
 }) {
+  const { t } = useI18n();
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
   const stopAtRef = React.useRef<number | null>(null);
   const [playing, setPlaying] = React.useState(false);
@@ -127,7 +129,7 @@ export function TranscriptPlayer({
           type="button"
           onClick={toggle}
           disabled={audioError}
-          aria-label={playing ? 'Pause recording' : 'Play recording'}
+          aria-label={playing ? t('player.pauseRecording') : t('player.playRecording')}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper hover:bg-exit-2 disabled:opacity-40"
         >
           <Icon name={playing ? 'pause' : 'play'} size={18} />
@@ -135,7 +137,7 @@ export function TranscriptPlayer({
         <div className="min-w-0 flex-1 px-1">
           <div
             role="slider"
-            aria-label="Audio position"
+            aria-label={t('player.audioPosition')}
             aria-valuemin={0}
             aria-valuemax={Math.round(effectiveDuration)}
             aria-valuenow={Math.round(time)}
@@ -163,9 +165,9 @@ export function TranscriptPlayer({
           <div className="mt-0.5 flex items-center justify-between font-mono text-[10.5px] text-ink-3">
             <span>{fmtTime(time)} / {fmtTime(effectiveDuration)}</span>
             {hasRange ? (
-              <span className="text-amber">claim at {fmtTime(rangeStart!)}–{fmtTime(rangeEnd!)}</span>
+              <span className="text-amber">{t('player.claimAt', { a: fmtTime(rangeStart!), b: fmtTime(rangeEnd!) })}</span>
             ) : (
-              <span>whole recording</span>
+              <span>{t('player.wholeRecording')}</span>
             )}
           </div>
         </div>
@@ -177,14 +179,14 @@ export function TranscriptPlayer({
             className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-amber/40 bg-amber-tint px-2.5 text-[12.5px] font-medium text-amber hover:border-amber disabled:opacity-40"
           >
             <Icon name="play" size={13} />
-            Play claim
+            {t('player.playClaim')}
           </button>
         ) : null}
       </div>
 
       {audioError ? (
         <div className="border-b border-rule bg-amber-tint/60 px-3 py-2 text-[12.5px] text-amber">
-          Audio playback is unavailable here. The transcript below still shows what was said.
+          {t('player.audioUnavailable')}
         </div>
       ) : null}
 
@@ -192,15 +194,15 @@ export function TranscriptPlayer({
       <div className="px-4 py-3.5">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">
-            {showTranslation ? 'English translation' : 'Transcript · original'}
+            {showTranslation ? t('player.translation') : t('player.transcriptOriginal')}
           </span>
           {!isEnglish && transcriptTranslation ? (
             <div className="inline-flex rounded-lg border border-rule bg-surface-2 p-0.5 text-[12px]">
               <button type="button" onClick={() => setShowTranslation(false)} className={`rounded-md px-2 py-1 ${!showTranslation ? 'bg-white font-medium text-ink shadow-sm' : 'text-ink-2'}`}>
-                Original
+                {t('player.original')}
               </button>
               <button type="button" onClick={() => setShowTranslation(true)} className={`rounded-md px-2 py-1 ${showTranslation ? 'bg-white font-medium text-ink shadow-sm' : 'text-ink-2'}`}>
-                English
+                {t('player.english')}
               </button>
             </div>
           ) : null}
@@ -225,7 +227,7 @@ export function TranscriptPlayer({
                         if (a && !audioError) void a.play().catch(() => setAudioError(true));
                       }
                     }}
-                    title={w.start !== null ? `Jump to ${fmtTime(w.start)}` : undefined}
+                    title={w.start !== null ? t('player.jumpTo', { t: fmtTime(w.start) }) : undefined}
                     className={`rounded px-0.5 text-left transition-colors ${
                       active
                         ? 'bg-ink text-paper'
@@ -246,7 +248,7 @@ export function TranscriptPlayer({
 
         {!showTranslation && !isEnglish && transcriptTranslation ? (
           <details className="mt-3 text-[13.5px] text-ink-2">
-            <summary className="cursor-pointer font-medium text-carbon">Show English translation</summary>
+            <summary className="cursor-pointer font-medium text-carbon">{t('player.showTranslation')}</summary>
             <p className="mt-2 leading-relaxed">{transcriptTranslation}</p>
           </details>
         ) : null}

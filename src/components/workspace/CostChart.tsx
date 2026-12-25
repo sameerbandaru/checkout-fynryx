@@ -3,6 +3,8 @@
 import React from 'react';
 import type { ComparisonResult, OfferScenario } from '@/lib/engine/types';
 import { formatDateShort } from '@/lib/engine/dates';
+import { formatINR } from '@/lib/engine/money';
+import { useI18n } from '@/lib/i18n';
 
 export interface ChartRow {
   months: number;
@@ -65,6 +67,7 @@ export function CostChart({
   nameA: string;
   nameB: string;
 }) {
+  const { t } = useI18n();
   const [hover, setHover] = React.useState<number | null>(null);
   const containerRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -181,18 +184,18 @@ export function CostChart({
     const b2 = altPromiseScenario(c, 'B');
     const known = c.pairs.filter((p) => p.winner !== null);
     let verdict = '';
-    if (known.length === 0) verdict = 'Cannot compare at this length';
+    if (known.length === 0) verdict = t('chart.cannotCompare');
     else {
       const winners = new Set(known.map((p) => p.winner));
       if (winners.size === 1) {
         const w = known[0].winner;
-        verdict = w === 'tie' ? 'Exact tie' : `${w === 'A' ? nameA : nameB} cheaper by ₹${new Intl.NumberFormat('en-IN').format((known[0].marginPaise ?? 0) / 100)}`;
+        verdict = w === 'tie' ? t('chart.exactTie') : t('chart.cheaperBy', { name: w === 'A' ? nameA : nameB, amount: formatINR(known[0].marginPaise ?? 0) });
       } else {
-        verdict = 'No winner yet';
+        verdict = t('chart.noWinner');
       }
     }
     return { a1, a2, b1, b2, verdict };
-  }, [hoverRow, nameA, nameB]);
+  }, [hoverRow, nameA, nameB, t]);
 
   return (
     <div className="relative">
@@ -206,7 +209,7 @@ export function CostChart({
         {series.aPromise ? (
           <span className="inline-flex items-center gap-1.5">
             <svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke={COLOR_A} strokeWidth="2.5" strokeDasharray="5 4" /></svg>
-            {nameA} if the promise holds
+            {nameA} · {t('chart.ifPromiseHolds')}
           </span>
         ) : null}
         <span className="inline-flex items-center gap-1.5">
@@ -217,7 +220,7 @@ export function CostChart({
         {series.bPromise ? (
           <span className="inline-flex items-center gap-1.5">
             <svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke={COLOR_B} strokeWidth="2.5" strokeDasharray="5 4" /></svg>
-            {nameB} if the promise holds
+            {nameB} · {t('chart.ifPromiseHolds')}
           </span>
         ) : null}
       </div>
@@ -228,7 +231,7 @@ export function CostChart({
             viewBox={`0 0 ${W} ${H}`}
             className="w-full h-auto select-none"
             role="img"
-            aria-label={`Net cost to leave by stay length for ${nameA} and ${nameB}. The table below lists every value.`}
+            aria-label={t('chart.aria', { a: nameA, b: nameB })}
             onPointerMove={(e) => {
               const m = monthFromClientX(e.clientX);
               if (m !== null) setHover(m);
@@ -254,7 +257,7 @@ export function CostChart({
               <g>
                 <line x1={x(lockA)} x2={x(lockA)} y1={padT - 4} y2={H - padB} stroke="#8fa097" strokeWidth="1" strokeDasharray="3 3" />
                 <text x={x(lockA) + 4} y={padT - 8} fontSize="10" fontFamily="var(--font-mono)" fill="#4a5a55">
-                  {nameA.split(' ')[0]} lock-in ends
+                  {t('chart.lockInEnds', { name: nameA.split(' ')[0] })}
                 </text>
               </g>
             ) : null}
@@ -262,7 +265,7 @@ export function CostChart({
               <g>
                 <line x1={x(lockB)} x2={x(lockB)} y1={padT - 4} y2={H - padB} stroke="#8fa097" strokeWidth="1" strokeDasharray="3 3" />
                 <text x={x(lockB) + 4} y={padT + 6} fontSize="10" fontFamily="var(--font-mono)" fill="#4a5a55">
-                  {nameB.split(' ')[0]} lock-in ends
+                  {t('chart.lockInEnds', { name: nameB.split(' ')[0] })}
                 </text>
               </g>
             ) : null}
@@ -316,7 +319,7 @@ export function CostChart({
             ) : null}
             {showAPromiseLabel ? (
               <text x={W - padR + 8} y={labelYAP + 3.5} fontSize="9.5" fontFamily="var(--font-mono)" fill="#66766f">
-                if promise holds
+                {t('chart.ifPromise')}
               </text>
             ) : null}
             {endB ? (
@@ -326,7 +329,7 @@ export function CostChart({
             ) : null}
             {showBPromiseLabel ? (
               <text x={W - padR + 8} y={labelYBP + 3.5} fontSize="9.5" fontFamily="var(--font-mono)" fill="#66766f">
-                if promise holds
+                {t('chart.ifPromise')}
               </text>
             ) : null}
 
@@ -346,7 +349,7 @@ export function CostChart({
               </text>
             ))}
             <text x={padL} y={H - 22} fontSize="10" fontFamily="var(--font-mono)" fill="#66766f">
-              months stayed
+              {t('chart.monthsStayed')}
             </text>
           </svg>
 
@@ -358,7 +361,7 @@ export function CostChart({
               role="status"
             >
               <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-3">
-                Leave after {hoverRow.months} month{hoverRow.months === 1 ? '' : 's'} · {formatDateShort(hoverRow.checkOut)}
+                {t('chart.leaveAfter', { n: hoverRow.months, date: formatDateShort(hoverRow.checkOut) })}
               </div>
               <div className="mt-2 space-y-1">
                 {hoverDetails.a1 ? (

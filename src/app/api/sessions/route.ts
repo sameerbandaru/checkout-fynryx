@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { addSessionCookie, buildSessionView, checkOrigin, clientKey, errorResponse, handleError, json, rateLimit, readJsonBody } from '@/lib/api';
+import { addSessionCookie, viewForRequest, checkOrigin, clientKey, errorResponse, handleError, json, rateLimit, readJsonBody } from '@/lib/api';
 import { createSession, SessionValidationError } from '@/lib/session/service';
 
 export const runtime = 'nodejs';
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
         B: { name: body.offers?.B?.name?.slice(0, 60) },
       },
     });
-    const res = json(await buildSessionView(session), { status: 201 });
+    const res = json(await viewForRequest(session, req), { status: 201 });
     addSessionCookie(res, req, session.id);
     return res;
   } catch (e) {

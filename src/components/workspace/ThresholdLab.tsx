@@ -6,6 +6,8 @@ import type { SessionViewData } from '@/lib/client/types';
 import { deductionWhatIf } from '@/lib/engine/explain';
 import { formatINR, parseRupeesInput } from '@/lib/engine/money';
 import { Card, Eyebrow, Icon, Money } from '../ui';
+import { useI18n } from '@/lib/i18n';
+import { scenarioLabelLocal } from '@/lib/i18n/labels';
 
 /**
  * "What would change the answer?" — drag the deduction to see the exact point where the winner flips.
@@ -20,6 +22,7 @@ export function ThresholdLab({
   comparison: ComparisonResult;
   onOpenEvidence: (offerId: OfferId) => void;
 }) {
+  const { t } = useI18n();
   const { session } = view;
   const name = (id: OfferId) => session.offers[id].name;
 
@@ -59,8 +62,8 @@ export function ThresholdLab({
   if (!leverOffer || !primary || deposit === null || base === null || !otherId) {
     return (
       <Card className="p-5">
-        <Eyebrow>What would change the answer?</Eyebrow>
-        <p className="mt-2 text-[14px] text-ink-2">Once both offers have a deposit and a stated cost, this panel shows the exact deduction at which the cheaper offer flips.</p>
+        <Eyebrow>{t('lab.eyebrow')}</Eyebrow>
+        <p className="mt-2 text-[14px] text-ink-2">{t('lab.fallback')}</p>
       </Card>
     );
   }
@@ -96,9 +99,9 @@ export function ThresholdLab({
     <Card className="p-5" as="section" aria-labelledby="lab-title">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <Eyebrow>What would change the answer?</Eyebrow>
+          <Eyebrow>{t('lab.eyebrow')}</Eyebrow>
           <h2 id="lab-title" className="mt-1 font-display text-[22px] font-semibold leading-tight">
-            Try any deduction from {name(leverOffer)}’s deposit
+            {t('lab.title', { name: name(leverOffer) })}
           </h2>
         </div>
         <button
@@ -127,11 +130,8 @@ export function ThresholdLab({
           <div className="absolute top-0 h-full w-[2px] bg-ink" style={{ left: `${(clamped / sliderMax) * 100}%` }} />
         </div>
         <div className="mt-1 flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.06em]">
-          <span className="text-exit-2">← {name(leverOffer)} cheaper</span>
-          {threshold !== null && threshold >= 0 && threshold <= sliderMax ? (
-            <span className="text-amber">tie at {formatINR(threshold)}</span>
-          ) : null}
-          <span className="text-[#a84a17]">{name(otherId)} cheaper →</span>
+          <span className="whitespace-nowrap text-exit-2">{t('lab.cheaperLeft', { name: name(leverOffer) })}</span>
+          <span className="whitespace-nowrap text-[#a84a17]">{t('lab.cheaperRight', { name: name(otherId) })}</span>
         </div>
         <input
           type="range"
@@ -140,7 +140,7 @@ export function ThresholdLab({
           step={100}
           value={Math.min(sliderMax / 100, Math.max(0, Math.round(valuePaise / 100)))}
           onChange={(e) => setFromRupees(Number(e.target.value))}
-          aria-label={`Deduction from ${name(leverOffer)} deposit in rupees`}
+          aria-label={t('lab.ariaSlider', { name: name(leverOffer) })}
           aria-valuetext={`${formatINR(valuePaise)} deduction`}
           className="mt-2 w-full accent-[color:var(--color-ink)]"
         />
@@ -179,7 +179,7 @@ export function ThresholdLab({
               }
             }}
             className="h-8 w-24 rounded-lg border border-rule-strong bg-white px-2 text-right font-mono text-[13px] focus:border-carbon focus:outline-none focus:ring-2 focus:ring-carbon/25"
-            aria-label="Enter a deduction amount in rupees"
+            aria-label={t('lab.ariaInput')}
           />
         </label>
       </div>
@@ -187,49 +187,46 @@ export function ThresholdLab({
       {/* Live result */}
       {first ? (
         <div className={`mt-4 rounded-xl border px-4 py-3 ${first.winner === 'tie' ? 'border-amber/40 bg-amber-tint/70' : 'border-rule bg-surface-2/70'}`} aria-live="polite">
-          <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">If the deduction is {formatINR(clamped)}</div>
+          <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">{t('lab.ifDeduction', { amount: formatINR(clamped) })}</div>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
             {first.winner === 'tie' ? (
-              <span className="font-display text-[24px] font-semibold leading-tight text-ink">Exact tie at {formatINR(first.otherNetPaise)}</span>
+              <span className="font-display text-[24px] font-semibold leading-tight text-ink">{t('lab.exactTieAt', { amount: formatINR(first.otherNetPaise) })}</span>
             ) : (
               <>
-                <span className="font-display text-[24px] font-semibold leading-tight text-ink">{name(first.winner as OfferId)} costs less</span>
-                <span className="font-display text-[24px] font-semibold leading-tight text-exit">
-                  by <Money paise={first.marginPaise} />
-                </span>
+                <span className="font-display text-[24px] font-semibold leading-tight text-ink">{t('lab.costsLess', { name: name(first.winner as OfferId) })}</span>
+                <span className="font-display text-[24px] font-semibold leading-tight text-exit">{t('lab.by', { amount: formatINR(first.marginPaise ?? 0) })}</span>
               </>
             )}
           </div>
           <div className="mt-1.5 text-[13px] leading-relaxed text-ink-2">
-            {name(leverOffer)}: {formatINR(base)} rent &amp; charges + {formatINR(clamped)} deduction = <strong className="tnum text-ink">{formatINR(base + clamped)}</strong>.
-            {' '}{name(otherId)}: <strong className="tnum text-ink">{formatINR(first.otherNetPaise)}</strong>.
+            {name(leverOffer)}: {formatINR(base)} {t('lab.rentCharges')} + {formatINR(clamped)} {t('lab.deductionWord')} = <strong className="tnum text-ink">{formatINR(base + clamped)}</strong>.{' '}
+            {name(otherId)}: <strong className="tnum text-ink">{formatINR(first.otherNetPaise)}</strong>.
           </div>
           {outcomes.length > 1 ? (
             <div className="mt-2 space-y-1 border-t border-rule pt-2 text-[12.5px] text-ink-2">
-              {outcomes.map((o) => (
-                <div key={o.scenarioKey} className="flex flex-wrap justify-between gap-2">
-                  <span>{o.label}</span>
-                  <span>{o.winner === 'tie' ? 'tie' : `${name(o.winner as OfferId)} by ${formatINR(o.marginPaise)}`}</span>
-                </div>
-              ))}
+              {outcomes.map((o) => {
+                const otherScenario = comparison.offers[otherId].scenarios.find((s) => s.key === o.scenarioKey);
+                return (
+                  <div key={o.scenarioKey} className="flex flex-wrap justify-between gap-2">
+                    <span>{scenarioLabelLocal(otherScenario, t)}</span>
+                    <span>{o.winner === 'tie' ? t('dep.exactTie') : t('dep.by', { name: name(o.winner as OfferId), amount: formatINR(o.marginPaise) })}</span>
+                  </div>
+                );
+              })}
             </div>
           ) : null}
           {threshold !== null ? (
             <div className="mt-2 border-t border-rule pt-2 text-[12.5px] leading-relaxed text-ink-2">
               <Icon name="scale" size={13} className="mr-1 inline -translate-y-px" />
-              Break-even: <strong className="text-ink">{formatINR(threshold)}</strong>. Below it, {name(leverOffer)} is cheaper; above it, {name(otherId)} is. At exactly {formatINR(threshold)} they tie.
+              {t('lab.breakEven', { amount: formatINR(threshold), a: name(leverOffer), b: name(otherId) })}
             </div>
           ) : null}
           {touched ? (
-            <div className="mt-2 text-[11.5px] text-ink-3">
-              This is a what-if. To change the actual comparison, correct the term or use a revised offer from the operator.
-            </div>
+            <div className="mt-2 text-[11.5px] text-ink-3">{t('lab.whatIfNote')}</div>
           ) : null}
         </div>
       ) : (
-        <div className="mt-4 rounded-xl border border-amber/30 bg-amber-tint/60 px-4 py-3 text-[13px] text-amber">
-          The other offer’s cost is not fully known at this stay length, so this what-if cannot compare them yet.
-        </div>
+        <div className="mt-4 rounded-xl border border-amber/30 bg-amber-tint/60 px-4 py-3 text-[13px] text-amber">{t('lab.cannot')}</div>
       )}
     </Card>
   );

@@ -4,8 +4,11 @@ import React from 'react';
 import type { ComparisonResult, OfferScenario } from '@/lib/engine/types';
 import type { SessionViewData } from '@/lib/client/types';
 import { buildComparison } from '@/lib/engine/compare';
-import { buildComparisonInput, explainStep } from '@/lib/engine/explain';
-import { addMonthsISO, computeStay, formatDateShort, formatDuration } from '@/lib/engine/dates';
+import { buildComparisonInput } from '@/lib/engine/explain';
+import { addMonthsISO, computeStay, formatDateShort } from '@/lib/engine/dates';
+import { formatINR } from '@/lib/engine/money';
+import { useI18n } from '@/lib/i18n';
+import { durationLocal, missingReasonLocal } from '@/lib/i18n/labels';
 import { Button, Card, Eyebrow, Icon, Money } from '../ui';
 import { CostChart, type ChartRow } from './CostChart';
 
@@ -33,6 +36,7 @@ export function DepartureExplorer({
   onPersistStay: (checkOut: string) => Promise<void>;
   busy?: boolean;
 }) {
+  const { t } = useI18n();
   const { session } = view;
   const nameA = session.offers.A.name;
   const nameB = session.offers.B.name;
@@ -91,13 +95,46 @@ export function DepartureExplorer({
       const prev = primaryScenario(prevRow.comparison, id);
       const cur = primaryScenario(curRow.comparison, id);
       if (!prev || !cur) continue;
-      const ex = explainStep(id === 'A' ? nameA : nameB, { months: prevRow.months, scenario: prev }, { months: curRow.months, scenario: cur });
-      if (ex.isDrop || (cur.cost.deductionPaise ?? 0) > (prev.cost.deductionPaise ?? 0)) {
-        res.push({ offerId: id, offerName: id === 'A' ? nameA : nameB, drop: ex.isDrop, headline: ex.headline, detail: ex.detail });
+      const a = prev.cost;
+      const b = cur.cost;
+      if (a.netPaise === null || b.netPaise === null) continue;
+      const delta = b.netPaise - a.netPaise;
+      const rentAdded = (b.rentPaise ?? 0) - (a.rentPaise ?? 0);
+      const dedA = a.deductionPaise ?? 0;
+      const dedB = b.deductionPaise ?? 0;
+      const dedChange = dedB - dedA;
+      const offerName = id === 'A' ? nameA : nameB;
+      const vars = { name: offerName, to: curRow.months, from: prevRow.months, amount: formatINR(Math.abs(delta)) };
+      if (delta < 0 && dedChange < 0) {
+        res.push({
+          offerId: id,
+          offerName,
+          drop: true,
+          headline: t('dep.step.dropHeadline', vars),
+          detail: t('dep.step.dropDetail', { to: curRow.months, deduction: formatINR(-dedChange), rent: formatINR(rentAdded) }),
+        });
+      } else if (delta < 0) {
+        res.push({ offerId: id, offerName, drop: true, headline: t('dep.step.lowerHeadline', vars), detail: t('dep.step.lowerDetail') });
+      } else if (dedChange > 0) {
+        res.push({
+          offerId: id,
+          offerName,
+          drop: false,
+          headline: t('dep.step.jumpHeadline', vars),
+          detail: t('dep.step.jumpDetail', { to: curRow.months, deduction: formatINR(dedChange), rent: formatINR(rentAdded) }),
+        });
+      } else {
+        res.push({
+          offerId: id,
+          offerName,
+          drop: false,
+          headline: t('dep.step.addHeadline', vars),
+          detail: t('dep.step.addDetail', { rent: formatINR(rentAdded) }),
+        });
       }
     }
     return res;
-  }, [rows, selectedMonths, selectedIsExact, nameA, nameB]);
+  }, [rows, selectedMonths, selectedIsExact, nameA, nameB, t]);
 
   async function persist() {
     setSaving(true);
@@ -125,16 +162,14 @@ export function DepartureExplorer({
       <Card className="p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <Eyebrow>Explore departure</Eyebrow>
+            <Eyebrow>{t('dep.eyebrow')}</Eyebrow>
             <h2 id="departure-title" className="mt-1 font-display text-[26px] font-semibold leading-tight sm:text-[30px]">
-              If you leave earlier or later
+              {t('dep.title')}
             </h2>
-            <p className="mt-1.5 max-w-2xl text-[14px] leading-relaxed text-ink-2">
-              Move your check-out date. The costs, the chart and the verdict update instantly — including the month where a lock-in ends and the total drops.
-            </p>
+            <p className="mt-1.5 max-w-2xl text-[14px] leading-relaxed text-ink-2">{t('dep.sub')}</p>
           </div>
           <div className="rounded-lg border border-rule bg-surface-2/70 px-3 py-2 text-[12.5px] leading-snug text-ink-2">
-            <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-3">Check-in</div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-3">{t('dep.checkIn')}</div>
             <div className="font-medium text-ink">{formatDateShort(checkIn)}</div>
           </div>
         </div>
@@ -142,8 +177,8 @@ export function DepartureExplorer({
         {/* Controls */}
         <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <div className="mb-1.5 font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">Leave after</div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Stay length in months">
+            <div className="mb-1.5 font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">{t('dep.leaveAfter')}</div>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('dep.leaveAfter')}>
               {rows.map((r) => {
                 const active = selectedIsExact && selectedMonths === r.months;
                 return (
@@ -164,7 +199,7 @@ export function DepartureExplorer({
           </div>
           <div className="flex items-end gap-2">
             <label className="block">
-              <span className="mb-1.5 block font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">Or pick a check-out date</span>
+              <span className="mb-1.5 block font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">{t('dep.orPickDate')}</span>
               <input
                 type="date"
                 value={selectedCheckOut}
@@ -185,15 +220,19 @@ export function DepartureExplorer({
         {isPreview ? (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-carbon/30 bg-carbon-tint px-3 py-2 text-[13px] text-carbon-2">
             <span>
-              Previewing check-out on <strong>{formatDateShort(selectedCheckOut)}</strong> ({formatDuration(selectedComparison.stayMath)}
-              {selectedComparison.stayMath.partial ? ', prorated by days' : ''}). Saved stay: {formatDateShort(session.stay.checkOut)}.
+              {t('dep.preview', {
+                date: formatDateShort(selectedCheckOut),
+                duration: durationLocal(selectedComparison.stayMath, t),
+                partial: selectedComparison.stayMath.partial ? t('dep.partial') : '',
+                saved: formatDateShort(session.stay.checkOut),
+              })}
             </span>
             <span className="flex gap-2">
               <Button size="sm" variant="carbon" onClick={persist} loading={saving || busy}>
-                Use this date
+                {t('dep.useThisDate')}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => onPreviewCheckOut(null)}>
-                Reset
+                {t('dep.reset')}
               </Button>
             </span>
           </div>
@@ -203,24 +242,22 @@ export function DepartureExplorer({
         <div className="mt-5 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <div>
             <CostChart rows={rows} selectedMonths={chartMonth} onSelect={selectMonths} nameA={nameA} nameB={nameB} />
-            <p className="mt-2 text-[11.5px] leading-relaxed text-ink-3">
-              Net cost to leave = rent + other charges + deposit deductions. The refundable deposit itself is not a cost. Hover or tap the chart to inspect a month; the table below lists every value.
-            </p>
+            <p className="mt-2 text-[11.5px] leading-relaxed text-ink-3">{t('dep.chartNote')}</p>
           </div>
 
           {/* Selected month detail */}
           <div className="rounded-xl border border-rule bg-surface-2/60 p-4">
             <div className="flex items-baseline justify-between gap-2">
               <div>
-                <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">Selected departure</div>
+                <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">{t('dep.selected')}</div>
                 <div className="mt-1 font-display text-[22px] font-semibold leading-tight">
-                  {formatDuration(selectedComparison.stayMath)}
+                  {durationLocal(selectedComparison.stayMath, t)}
                 </div>
                 <div className="text-[12.5px] text-ink-3">
-                  {formatDateShort(selectedCheckOut)} check-out
+                  {t('dep.checkoutOn', { date: formatDateShort(selectedCheckOut) })}
                 </div>
               </div>
-              <span className="stamp stamp-flat text-ink-3">{selectedMonths} mo</span>
+              <span className="stamp stamp-flat text-ink-3">{t('dep.monthsUnit', { n: selectedMonths })}</span>
             </div>
 
             <div className="mt-3 space-y-1.5 text-[13.5px]">
@@ -239,12 +276,12 @@ export function DepartureExplorer({
                     </div>
                     {alt && alt.cost.netPaise !== p.cost.netPaise ? (
                       <div className="mt-0.5 flex items-center justify-between gap-2 text-[12px] text-ink-3">
-                        <span>If the voice promise holds</span>
+                        <span>{t('dep.ifPromise')}</span>
                         <span className="tnum font-medium text-ink-2"><Money paise={alt.cost.netPaise} /></span>
                       </div>
                     ) : null}
                     {p.cost.netPaise === null ? (
-                      <div className="mt-1 text-[12px] leading-snug text-amber">{p.cost.missing[0]?.reason}</div>
+                      <div className="mt-1 text-[12px] leading-snug text-amber">{missingReasonLocal(p.cost.missing[0]?.term ?? 'early_exit_deduction', t)}</div>
                     ) : null}
                   </div>
                 );
@@ -265,7 +302,7 @@ export function DepartureExplorer({
                 ))}
               </div>
             ) : selectedMonths === 1 ? (
-              <p className="mt-3 text-[12.5px] leading-relaxed text-ink-3">One month is the shortest stay shown. Check the lock-in marks on the chart to see where a deduction stops applying.</p>
+              <p className="mt-3 text-[12.5px] leading-relaxed text-ink-3">{t('dep.oneMonthNote')}</p>
             ) : null}
 
             {upcomingDrop ? (
@@ -275,7 +312,12 @@ export function DepartureExplorer({
                 className="mt-3 flex w-full items-center justify-between gap-2 rounded-lg border border-dashed border-rule-strong bg-white px-3 py-2 text-left text-[13px] text-ink-2 hover:border-ink hover:text-ink"
               >
                 <span>
-                  Worth knowing: at <strong>{upcomingDrop.months} months</strong>, {upcomingDrop.offerId === 'A' ? nameA : nameB} costs <strong><Money paise={upcomingDrop.dropPaise} /></strong> less than at {upcomingDrop.months - 1}.
+                  {t('dep.worthKnowing', {
+                    n: upcomingDrop.months,
+                    name: upcomingDrop.offerId === 'A' ? nameA : nameB,
+                    amount: formatINR(upcomingDrop.dropPaise),
+                    prev: upcomingDrop.months - 1,
+                  })}
                 </span>
                 <Icon name="arrow-right" size={15} className="shrink-0" />
               </button>
@@ -283,7 +325,7 @@ export function DepartureExplorer({
 
             {selectedDrop && !stepExplain?.length ? (
               <div className="mt-3 rounded-lg border border-exit/30 bg-exit-tint/70 px-3 py-2.5 text-[13px] text-exit-2">
-                <strong>Cliff:</strong> this month costs <Money paise={selectedDrop.dropPaise} /> less than the month before because a deposit deduction stops applying.
+                {t('dep.cliff', { amount: formatINR(selectedDrop.dropPaise) })}
               </div>
             ) : null}
           </div>
@@ -292,18 +334,18 @@ export function DepartureExplorer({
         {/* Table */}
         <div className="mt-6">
           <div className="mb-2 flex items-center justify-between">
-            <Eyebrow>Every stay length at a glance</Eyebrow>
-            <span className="hidden text-[11.5px] text-ink-3 sm:inline">Tap a row to preview it</span>
+            <Eyebrow>{t('dep.tableEyebrow')}</Eyebrow>
+            <span className="hidden text-[11.5px] text-ink-3 sm:inline">{t('dep.tapRow')}</span>
           </div>
           <div className="overflow-x-auto rounded-xl border border-rule">
             <table className="w-full min-w-[640px] border-collapse text-[13.5px]">
               <thead>
                 <tr className="border-b border-rule bg-surface-2 text-left font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-3">
-                  <th className="px-3 py-2 font-medium">Leave after</th>
-                  <th className="px-3 py-2 font-medium">Check-out</th>
+                  <th className="px-3 py-2 font-medium">{t('dep.thLeaveAfter')}</th>
+                  <th className="px-3 py-2 font-medium">{t('dep.thCheckout')}</th>
                   <th className="px-3 py-2 text-right font-medium">{nameA}</th>
                   <th className="px-3 py-2 text-right font-medium">{nameB}</th>
-                  <th className="px-3 py-2 font-medium">Cheaper</th>
+                  <th className="px-3 py-2 font-medium">{t('dep.thCheaper')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -316,21 +358,21 @@ export function DepartureExplorer({
                   const selected = r.checkOut === selectedCheckOut;
                   const drop = drops.find((d) => d.months === r.months);
                   let cheaper: React.ReactNode;
-                  if (known.length === 0) cheaper = <span className="text-amber" title={r.comparison.pairs[0]?.reason}>Can’t compare</span>;
+                  if (known.length === 0) cheaper = <span className="text-amber" title={r.comparison.pairs[0]?.reason}>{t('dep.cannotCompare')}</span>;
                   else if (winners.size > 1) {
                     cheaper = (
                       <span className="text-stamp">
-                        Unresolved
+                        {t('dep.unresolved')}
                       </span>
                     );
                   } else {
                     const w = known[0].winner;
                     cheaper =
                       w === 'tie' ? (
-                        <span className="text-ink-2">Exact tie</span>
+                        <span className="text-ink-2">{t('dep.exactTie')}</span>
                       ) : (
                         <span className={w === 'A' ? 'text-carbon' : 'text-[#a84a17]'}>
-                          {w === 'A' ? nameA : nameB} by <span className="tnum font-medium"><Money paise={known[0].marginPaise} /></span>
+                          {t('dep.by', { name: w === 'A' ? nameA : nameB, amount: formatINR(known[0].marginPaise ?? 0) })}
                         </span>
                       );
                   }
@@ -342,10 +384,10 @@ export function DepartureExplorer({
                       aria-selected={selected}
                     >
                       <td className="whitespace-nowrap px-3 py-2">
-                        <span className="font-medium">{r.months} month{r.months === 1 ? '' : 's'}</span>
+                        <span className="font-medium">{r.months === 1 ? t('dep.oneMonth') : t('dep.monthsN', { n: r.months })}</span>
                         {drop ? (
                           <span className="ml-1.5 inline-flex items-center gap-0.5 rounded bg-exit-tint px-1.5 py-0.5 font-mono text-[10px] font-medium text-exit-2">
-                            ↓ <Money paise={drop.dropPaise} /> vs {r.months - 1}
+                            ↓ {formatINR(drop.dropPaise)} {t('dep.vsPrev', { n: r.months - 1 })}
                           </span>
                         ) : null}
                       </td>
@@ -353,7 +395,7 @@ export function DepartureExplorer({
                       <td className="whitespace-nowrap px-3 py-2 text-right">
                         <span className="tnum font-medium"><Money paise={aP?.cost.netPaise} /></span>
                         {aAlt && aAlt.cost.netPaise !== aP?.cost.netPaise ? (
-                          <span className="block text-[11.5px] text-ink-3">if promise: <span className="tnum"><Money paise={aAlt.cost.netPaise} /></span></span>
+                          <span className="block text-[11.5px] text-ink-3">{t('dep.ifPromiseShort', { amount: formatINR(aAlt.cost.netPaise ?? 0) })}</span>
                         ) : null}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 text-right tnum font-medium"><Money paise={bP?.cost.netPaise} /></td>
@@ -364,9 +406,7 @@ export function DepartureExplorer({
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-[11.5px] leading-relaxed text-ink-3">
-            Whole billing months from {formatDateShort(checkIn)}. A stay that ends mid-month is prorated by days and flagged as an assumption, because the terms do not state a proration rule.
-          </p>
+          <p className="mt-2 text-[11.5px] leading-relaxed text-ink-3">{t('dep.footnote', { date: formatDateShort(checkIn) })}</p>
         </div>
       </Card>
     </section>
