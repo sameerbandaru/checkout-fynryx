@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+/*
+  CHECKOUT by Fynryx — visual system
+  Grounded in Indian rent-receipt books and rental agreements:
+  cool ledger paper, dark green-black ink, carbon-blue document references,
+  a vermilion rubber stamp for conflicts, and exit-green for savings.
+*/
+@theme inline {
+  --color-paper: #eef1ec;
+  --color-paper-2: #e6eae4;
+  --color-surface: #fbfbf8;
+  --color-surface-2: #f4f5f0;
+  --color-ink: #12211e;
+  --color-ink-2: #3d4d48;
+  --color-ink-3: #66766f;
+  --color-rule: #d2d9d3;
+  --color-rule-strong: #a7b3ac;
+  --color-exit: #0d6b52;
+  --color-exit-2: #0a5541;
+  --color-exit-tint: #dcebe3;
+  --color-stamp: #bf3a24;
+  --color-stamp-2: #9e2e1b;
+  --color-stamp-tint: #f7e2dc;
+  --color-amber: #a26707;
+  --color-amber-tint: #f7ead1;
+  --color-carbon: #23476f;
+  --color-carbon-2: #1a3554;
+  --color-carbon-tint: #dde6f1;
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-telugu: var(--font-noto-telugu), var(--font-plex), sans-serif;
+  --font-devanagari: var(--font-noto-devanagari), var(--font-plex), sans-serif;
+
+  --shadow-slip: 0 1px 0 rgba(18, 33, 30, 0.06), 0 12px 32px -18px rgba(18, 33, 30, 0.35);
+  --shadow-lift: 0 2px 0 rgba(18, 33, 30, 0.05), 0 18px 40px -22px rgba(18, 33, 30, 0.45);
+}
+
+:root {
+  color-scheme: light;
+  --ring: var(--color-carbon);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01" on;
+  -webkit-font-smoothing: antialiased;
+}
+
+:lang(te) {
+  font-family: var(--font-telugu);
+  line-height: 1.75;
+}
+:lang(hi) {
+  font-family: var(--font-devanagari);
+  line-height: 1.75;
+}
+
+::selection {
+  background: var(--color-exit-tint);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+button,
+[role="button"],
+a,
+input,
+select,
+textarea,
+summary {
+  touch-action: manipulation;
+}
+
+input[type="date"] {
+  min-height: 44px;
+}
+
+/* Paper texture for hero / slip surfaces */
+.paper-grain {
+  background-image:
+    radial-gradient(1200px 500px at 12% -10%, rgba(255, 255, 255, 0.75), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(18, 33, 30, 0.028) 0 1px, transparent 1px 32px);
+}
+
+.ledger-lines {
+  background-image: repeating-linear-gradient(0deg, rgba(18, 33, 30, 0.045) 0 1px, transparent 1px 28px);
+}
+
+/* Rubber stamp */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 2.5px double currentColor;
+  border-radius: 4px;
+  padding: 0.2rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  transform: rotate(-2.5deg);
+  white-space: nowrap;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.stamp-flat {
+  transform: none;
+}
+
+/* Scalloped receipt edge at the bottom of the verdict slip */
+.scallop {
+  position: relative;
+}
+.scallop::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 8px;
+  background: radial-gradient(circle at 8px 0, var(--scallop-color, var(--color-surface)) 7.2px, transparent 7.8px) repeat-x;
+  background-size: 16px 8px;
+  pointer-events: none;
+}
+
+/* Dotted leader rows for itemised bills */
+.leader {
+  flex: 1;
+  border-bottom: 1.5px dotted var(--color-rule-strong);
+  margin: 0 0.5rem;
+  transform: translateY(-0.3em);
+}
+
+/* Tabular figures for money */
+.tnum {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Underline for the "checkout" wordmark mark */
+.ink-underline {
+  background-image: linear-gradient(transparent 62%, var(--color-exit-tint) 62%, var(--color-exit-tint) 92%, transparent 92%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+/* Animations */
+@keyframes stamp-in {
+  0% { opacity: 0; transform: rotate(-8deg) scale(1.35); }
+  60% { opacity: 1; transform: rotate(-2.5deg) scale(0.97); }
+  100% { opacity: 1; transform: rotate(-2.5deg) scale(1); }
+}
+.animate-stamp {
+  animation: stamp-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-rise {
+  animation: rise-in 260ms ease-out both;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.animate-pulse-dot {
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+
+/* Hide scrollbar on horizontal chip rows but keep scrolling */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .animate-stamp,
+  .animate-rise {
+    animation: none !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

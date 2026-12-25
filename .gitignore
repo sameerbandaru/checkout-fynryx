@@ -1,0 +1,38 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Build output
+.next/
+out/
+dist/
+build/
+.vercel/
+
+# Local runtime data (sessions, uploaded media, caches)
+.data/
+scripts/tmp/
+test-results/
+playwright-report/
+blob-report/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local agent state
+.commandcode/
+
+# Playwright auth state
+tests/e2e/.auth/
