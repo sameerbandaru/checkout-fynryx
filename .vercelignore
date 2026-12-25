@@ -1,0 +1,28 @@
+# Secrets must be configured as Vercel environment variables, never uploaded with the build
+.env
+.env.*
+!.env.example
+
+# Local runtime data, caches and test output
+.data/
+scripts/tmp/
+test-results/
+playwright-report/
+blob-report/
+tests/e2e/.auth/
+
+# Local tooling / editor state
+.commandcode/
+.vscode/
+.idea/
+.vercel/
+
+# Docs screenshots are not needed by the app at runtime
+docs/screenshots/
+
+# Dev-only scripts (sample generators are kept for provenance)
+scripts/e2e-*.mjs
+scripts/debug-*.mjs
+scripts/probe-*.mjs
+scripts/blob-probe.mjs
+scripts/shot*.mjs
