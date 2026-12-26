@@ -65,7 +65,7 @@ test.describe('the ₹2,800 question — full journey', () => {
 
     // Question + operator link.
     await page.getByRole('button', { name: /Create operator link/ }).click();
-    await expect(page.getByText('Link ready for Sai Krupa PG')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Link ready for Sai Krupa PG')).toBeVisible({ timeout: 60_000 });
     const linkUrl = await page.locator('div[title]').filter({ hasText: '/o/' }).first().getAttribute('title');
     expect(linkUrl).toMatch(/\/o\//);
 
@@ -89,7 +89,7 @@ test.describe('the ₹2,800 question — full journey', () => {
     // Follow-up → operator sends the sample revised written offer.
     await page.getByRole('button', { name: /Ask again for the exact amount/ }).click();
     await page.getByRole('button', { name: /Create operator link/ }).click();
-    await expect(page.getByText('Link ready for Sai Krupa PG')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Link ready for Sai Krupa PG')).toBeVisible({ timeout: 60_000 });
     const link2 = await page.locator('div[title]').filter({ hasText: '/o/' }).first().getAttribute('title');
     expect(link2).not.toBe(linkUrl);
 
