@@ -97,6 +97,14 @@ export function EvidencePanel({
                                 <Badge tone={ev.processing.mode === 'live' ? 'exit' : 'carbon'}>{ev.processing.mode === 'live' ? t('ev.live') : t('ev.saved')}</Badge>
                                 {ev.sourceKind === 'revised_offer' ? <Badge tone="exit">{t('ev.revision')}</Badge> : null}
                                 {ev.qualityNote ? <Badge tone="amber" icon="alert">{t('ev.blurry')}</Badge> : null}
+                                {ev.triage ? (
+                                  <Badge tone="carbon" icon="zap">
+                                    {t(`ev.clefKind.${ev.triage.docKind}` as never)} · {Math.round(ev.triage.docKindProb * 100)}%
+                                  </Badge>
+                                ) : null}
+                                {ev.triage && ev.triage.legibleProb !== null && ev.triage.legibleProb < 0.35 ? (
+                                  <Badge tone="amber" icon="alert">{t('ev.hardToRead')}</Badge>
+                                ) : null}
                                 {ev.language && !ev.language.startsWith('en') ? <Badge tone="neutral">{ev.language === 'te-IN' ? t('ev.telugu') : ev.language === 'hi-IN' ? t('ev.hindi') : ev.language}</Badge> : null}
                               </div>
                             </div>

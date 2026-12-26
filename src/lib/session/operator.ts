@@ -11,6 +11,7 @@ import type {
   SessionData,
 } from '@/lib/engine/types';
 import { newTracker } from '@/lib/sarvam/client';
+import { dictateAudio } from '@/lib/sarvam/dictate';
 import { translateText, numbersPreservedSafe } from './translate-helpers';
 import { classifyReply } from '@/lib/pipeline/reply';
 import { basisForSource, buildClaim } from '@/lib/pipeline/claims';
@@ -229,6 +230,8 @@ export interface SubmitReplyInput {
   requestId?: string;
   text?: string;
   file?: { buffer: Buffer; filename: string; mime: string };
+  /** Voice reply (≤ 30 s): transcribed with Sarvam Dictate and then treated like a written reply. */
+  audio?: { buffer: Buffer; filename: string; mime: string };
   idempotencyKey?: string;
   channel: 'operator_link' | 'manual';
 }
@@ -289,7 +292,29 @@ export async function submitOperatorReply(input: SubmitReplyInput): Promise<{ re
 
   const tracker = newTracker();
   const warnings: string[] = [];
-  const text = (input.text ?? '').trim();
+  let text = (input.text ?? '').trim();
+  let voiceLanguage: string | null = null;
+  if (input.audio) {
+    try {
+      const d = await dictateAudio({
+        buffer: input.audio.buffer,
+        filename: input.audio.filename,
+        mime: input.audio.mime,
+        languageCode: 'auto',
+        mode: 'codemix',
+        stylePreset: 'clean',
+        contextText:
+          'A paying-guest (PG) operator replying to a student who asked how much of their security deposit will be deducted if they leave on a given date.',
+        tracker,
+      });
+      text = (d.text || d.transcript).trim();
+      voiceLanguage = d.languageCode;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '';
+      throw new SessionValidationError(/30|length|long/i.test(msg) ? 'Keep voice replies under 30 seconds.' : 'Could not transcribe that recording. Please try again.');
+    }
+    if (!text) throw new SessionValidationError('We could not hear a reply in that recording. Please try again.');
+  }
   if (!text && !input.file) throw new SessionValidationError('Write a reply or attach a revised written offer.');
   if (text.length > 4000) throw new SessionValidationError('Reply is too long (max 4000 characters).');
 
@@ -324,7 +349,7 @@ export async function submitOperatorReply(input: SubmitReplyInput): Promise<{ re
     kind = 'revised_offer';
     kindExplanation = 'The operator sent a revised written offer. You choose whether to use it as the comparison basis.';
   } else {
-    const cls = await classifyReply({ text, tracker });
+    const cls = await classifyReply({ text, languageHint: voiceLanguage ?? undefined, tracker });
     kind = cls.kind;
     kindExplanation = cls.kindExplanation;
     prism = cls.prism ?? null;

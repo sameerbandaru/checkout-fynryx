@@ -12,6 +12,8 @@ All calls are made server-side from `src/lib/sarvam/` through one client (`clien
 | **Sarvam Prism** (`sarvam-prism`, `choice` questions) | `POST /v2/systemone` | Conflict classification per disputed term; reply-intent classification | Probabilities shown as “Sarvam Prism signal … — a signal, not proof”. Never used as the decision |
 | **Mayura v1** (`mode=formal`) | `POST /translate` | Evidence quotes and listings → English; decisive question, follow-ups and spoken summaries → Telugu/Hindi | Numbers/dates checked after translation (`numbersPreserved`); a changed number produces a warning, not a silent translation |
 | **Bulbul v4 Flash** (`bulbul:v4-flash`) | `POST /text-to-speech` | Spoken verdict summary (te/hi/en), question playback for the operator, and the synthetic sample voice note | WAV audio, cached by content hash |
+| **Dictate** (`dictate-v1`, `mode=codemix`, `style.clean`, `output_rules`) | `POST /v2/dictate` | “Speak your dates” (landing + stay editor); operator voice replies | `text` / `transcript` + structured `output` JSON → validated dates or a classified reply |
+| **Clef** (`model=clef`, image input) | `POST /v2/systemone` | Triage of every uploaded document photo | Document kind probabilities + legibility probability → badge, blur flag, revision detection |
 | **Language ID** | `POST /text-lid` | Language detection for pasted listings/messages | `language_code` drives translation decision |
 
 ## What stays deterministic (not model-driven)
@@ -66,6 +68,18 @@ These are from real calls during development (`tests/live-sarvam.test.ts`, `test
 **Bulbul v4 Flash**
 - Natural Telugu voice; the 15.7 s synthetic operator note generated in ≈0.7 s; spoken verdict summaries and question playback work in te/hi/en. Cached by content hash to avoid repeat cost.
 
+## Dictate and Clef — live observations (26 Dec 2026)
+
+**Dictate (`/v2/dictate`, clip ≤ 30 s)**
+- Telugu stay clip (“జనవరి ఒకటి నుంచి మే ఒకటి వరకు హైదరాబాద్‌లో ఉండబోతున్నాను”, 5.5 s) → `text`: “Hello, నేను January 1 నుంచి May 1 వరకు Hyderabad-లో ఉండబోతున్నాను.”, ~1.1 s, est. ₹0.05. With `output_rules` asking for JSON it returned `{"check_in":"2027-01-01","check_out":"2027-05-01","city":"Hyderabad"}`.
+- First attempt returned **2025** dates: the output model did not apply “next occurrence after today” reliably even though the context stated today's date. **Fix:** the output rules now spell out the year rule explicitly (“for a date before 12-26 use 2027”); after that both Telugu and Hindi clips came back with the right 2027 dates directly (`source: dictate`). A deterministic validator rejects dates in the past and a Sarvam 105B pass over the transcript is the fallback (≈0.2 s) when Dictate's structured output is missing or invalid.
+- Operator voice reply (“₹2,500 will be deducted from the deposit. డిపాజిట్ నుంచి 2,500 కట్ అవుతుంది.”) → finished text with digits (“2,500 rupees will be deducted from the deposit. Deposit నుంచి 2,500 cut అవుతుంది.”) → classified `specific_claim`, ₹2,500, same path as a written reply. Dictate's “numbers as digits” finishing is exactly what makes this safe for amounts.
+
+**Clef (`/v2/systemone`, `model=clef`)**
+- Accepts raw base64 or data URIs in `images`; ~1–1.5 s per image, est. ₹0.06–0.08.
+- Agreement photo → `original_agreement` 0.985, legible 0.977. Revised offer → `revised_offer` 0.936, legible 0.965. Heavily blurred photo (Gaussian radius 9) → `original_agreement` 0.965 but **legible 0.016** — the legibility question caught what Document AI's field confidences did not (Document AI still returned 0.79-confidence fields for the blurry photo). This is now a second, server-side blur signal alongside the browser sharpness check.
+- Used to treat an image as a revised written offer when Document AI's `document_type` did not say so (threshold 0.75), and shown on the evidence card/drawer as “Clef: agreement · 98% · legibility 98%”.
+
 ## Estimated cost per sample run (public pay-as-you-go rates, excl. GST)
 
 | Call | Estimate |
@@ -76,6 +90,8 @@ These are from real calls during development (`tests/live-sarvam.test.ts`, `test
 | Prism ×4–8 | < ₹0.02 |
 | Mayura (question + quote translations) | < ₹0.05 |
 | Bulbul (sample voice note + spoken summary) | < ₹0.10 |
+| Clef triage ×2 images (cold) | ≈ ₹0.15 |
+| Dictate (spoken dates / voice reply, ≤ 30 s each) | ≈ ₹0.05–0.25 |
 | **First cold sample run** | **≈ ₹3–3.5** |
 | Repeat sample run (identical files reuse cached provider extraction) | **< ₹1** |
 

@@ -25,6 +25,7 @@ import type { DocAiExtractResult } from '@/lib/sarvam/docai';
 import { runVoicePipeline } from '@/lib/pipeline/voice';
 import { extractClaimsFromText } from '@/lib/pipeline/text';
 import { analyzeOffer } from '@/lib/pipeline/analyze';
+import { triageDocumentImage, type TriageResult } from '@/lib/pipeline/triage';
 import { identifyLanguage, translateText, numbersPreserved, type IndicLanguageCode } from '@/lib/sarvam/translate';
 import { basisForSource, buildClaim, claimLabel, deductionLabel } from '@/lib/pipeline/claims';
 import { formatINR } from '@/lib/engine/money';
@@ -304,9 +305,15 @@ export async function addEvidence(sessionId: string, input: AddEvidenceInput): P
 
     let raw: DocAiExtractResult | null = input.cacheable !== false ? await store.getJSON<CachedDoc>(KEYS.cacheDoc(hash)) : null;
     let cachedFrom: string | null = null;
+    let triage: TriageResult | null = null;
+    let triageFromCache = false;
     if (raw) {
       cachedFrom = (raw as CachedDoc).processedAt ?? null;
       processingMode = 'cached';
+      if ((raw as CachedDoc).triage !== undefined) {
+        triage = (raw as CachedDoc).triage ?? null;
+        triageFromCache = true;
+      }
     } else {
       raw = await extractDocumentRaw({
         buffer: input.buffer,
@@ -320,19 +327,51 @@ export async function addEvidence(sessionId: string, input: AddEvidenceInput): P
         await store.putJSON(KEYS.cacheDoc(hash), toCache);
       }
     }
+    // Clef triage (image documents only): document kind + legibility. Cached with the extraction.
+    if (!triageFromCache) {
+      triage = await triageDocumentImage({ buffer: input.buffer, mime: mediaContentType, tracker });
+      if (input.cacheable !== false && triage && raw) {
+        try {
+          await store.putJSON(KEYS.cacheDoc(hash), { result: raw.result, annotations: raw.annotations, usage: raw.usage, jobId: raw.jobId, processedAt: cachedFrom ?? new Date().toISOString(), triage });
+        } catch {
+          // non-fatal cache update
+        }
+      }
+    }
 
+    const docRes = { result: raw.result, annotations: raw.annotations, usage: raw.usage ?? {}, jobId: raw.jobId ?? '' };
     const revisionId = input.asRevision ? randomId('rev', 10) : undefined;
-    const norm: DocumentPipelineResult = documentResultToClaims(
-      { result: raw.result, annotations: raw.annotations, usage: raw.usage ?? {}, jobId: raw.jobId ?? '' },
-      {
-        offerId: input.offerId,
-        evidenceId,
-        revisionId,
-        scopeOverride: input.scopeOverride,
-        language: input.language,
-        forceRevision: input.asRevision,
-      },
-    );
+    // If Document AI did not call it a revision but Clef clearly does, treat it as a revision.
+    const clefSaysRevision = !input.asRevision && !!triage && triage.docKind === 'revised_offer' && triage.docKindProb >= 0.75;
+    const effectiveRevisionId = revisionId ?? (clefSaysRevision ? randomId('rev', 10) : undefined);
+    let norm: DocumentPipelineResult = documentResultToClaims(docRes, {
+      offerId: input.offerId,
+      evidenceId,
+      revisionId: effectiveRevisionId,
+      scopeOverride: input.scopeOverride,
+      language: input.language,
+      forceRevision: input.asRevision || clefSaysRevision,
+      forceRevisionTerms: ['early_exit_deduction'],
+      fallbackStay: { checkIn: existing.stay.checkIn, checkOut: existing.stay.checkOut },
+    });
+    if (clefSaysRevision) {
+      warnings.push(`Clef classified this image as a revised written offer (${Math.round(triage!.docKindProb * 100)}%). It is treated as a revision you can choose to apply.`);
+    }
+    if (triage) {
+      evidence.triage = {
+        model: triage.model,
+        docKind: triage.docKind,
+        docKindProb: triage.docKindProb,
+        probabilities: triage.probabilities,
+        legibleProb: triage.legibleProb,
+        at: triage.at,
+      };
+      if (triage.legibleProb !== null && triage.legibleProb < 0.35) {
+        const note = `Clef estimates this photo is hard to read (legibility ${Math.round(triage.legibleProb * 100)}%). Check each extracted value against the original.`;
+        warnings.push(note);
+        if (!evidence.qualityNote) evidence.qualityNote = note;
+      }
+    }
     claims = norm.claims;
     warnings.push(...norm.warnings);
     evidence.pageCount = Math.max(1, raw.usage?.pages_processed ?? 1);
@@ -461,6 +500,7 @@ interface CachedDoc {
   usage: DocAiExtractResult['usage'];
   jobId: string;
   processedAt: string;
+  triage?: TriageResult | null;
 }
 
 /** Recomputes conflict findings for both offers and stores them on the session. */

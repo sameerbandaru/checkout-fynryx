@@ -20,6 +20,7 @@ import { ThresholdLab } from './ThresholdLab';
 import { QuestionSection } from './QuestionSection';
 import { AddEvidenceSheet } from './AddEvidenceSheet';
 import { EvidencePanel, HistoryPanel } from './EvidencePanel';
+import { VoiceStayInput } from '../VoiceStayInput';
 import { useI18n } from '@/lib/i18n';
 import type { UiLang } from '@/lib/i18n';
 
@@ -580,6 +581,13 @@ function StayEditorSheet({
             <input id="stay-co" type="date" required value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className={inputClass} />
           </Field>
         </div>
+        <VoiceStayInput
+          onParsed={(p) => {
+            setCheckIn(p.checkIn);
+            setCheckOut(p.checkOut);
+            if (p.city) setCity(p.city);
+          }}
+        />
         <Field label={t('landing.cityOptional')} htmlFor="stay-city">
           <input id="stay-city" value={city} onChange={(e) => setCity(e.target.value)} className={inputClass} maxLength={60} />
         </Field>

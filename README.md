@@ -74,6 +74,8 @@ Money is **never** computed by a model. Extraction and language understanding us
 | Calibrated conflict / reply signal | **Sarvam Prism** (`/v2/systemone`, `choice` questions) | Shown as a probability signal (“Prism conflict 96% — a signal, not proof”), never as truth |
 | Translation | **Mayura v1** (`/translate`) | Telugu/Hindi ↔ English for evidence, questions, follow-ups and spoken summaries; amounts/dates are checked after translation |
 | Spoken playback | **Bulbul v4 Flash** (`/text-to-speech`) | “Listen” summary in Telugu/Hindi/English, question playback for the operator, and the synthetic sample voice note |
+| Spoken dates + voice replies | **Dictate** (`POST /v2/dictate`, `mode=codemix`, `style.clean`, `output_rules`) | “Speak your dates” fills the stay form from a Telugu/Hindi/English clip (structured JSON output, validated); operators can reply by voice — transcribed and classified exactly like a written reply |
+| Document triage & legibility | **Clef** (`POST /v2/systemone`, `model=clef`, image input) | Every uploaded agreement photo gets a document-kind read (original agreement / revised offer / listing / other) and a legibility probability; a blurred photo is flagged (legibility ≈ 2% for a radius-9 blur) and a revised offer missed by Document AI can still be treated as a revision |
 | Language identification | `/text-lid` | Pasted listing/message language detection |
 
 Details, prompt rules, deterministic guards and real failure cases we hit are in [docs/SARVAM-USAGE.md](docs/SARVAM-USAGE.md).
@@ -142,7 +144,7 @@ docs/                architecture, judge walkthrough, Sarvam usage, demo script,
 - **Telugu, Hindi and English across the interface and the task.** The language selector (landing header and workspace header) switches the whole UI, the drafted question, the spoken summary and the operator page. Telugu and Hindi UI strings are hand-written in `src/lib/i18n/` (type-checked for completeness against the English keys); dynamic content produced by the engine or the models — verdict summary, scenario labels, conflict explanations, claim labels, history, reply explanations — is translated on the server through Mayura with a persistent cache (`src/lib/session/localize.ts`).
 - **Operator page follows the question’s language.** A Telugu question opens a Telugu operator page with an English toggle; Hindi opens Hindi.
 - **Evidence stays bilingual:** original transcript/text/clause beside its English translation; clicking a claim plays the original phrase.
-- **Amount safety:** every translated string is checked with a number-preservation rule. Mayura sometimes writes digits as words (“30” → “ముప్పై”); when our check cannot confirm the number, that line is deliberately kept in English rather than shown with an unverified figure. This is why a few numeric labels (e.g. “₹10,000 deposit (described as refundable)”) can appear in English inside an otherwise Telugu screen.
+- **Amount safety:** structured claim labels (rent, deposit, every deduction rule, minimum stay, notice, fees — including revision-scoped and message claims) are **generated from the data in Telugu/Hindi**, so amounts never pass through translation. Free-text explanations go through Mayura and are checked with a number-preservation rule; Mayura sometimes writes digits as words (“30” → “ముప్పై”), and when our check cannot confirm a number, that line is deliberately kept in English rather than shown with an unverified figure.
 - **PDF/share report content is English** (the report is meant for sharing/printing); its surrounding chrome is localized.
 - Evidence in other Saaras languages can be transcribed by choosing the matching language, but extraction prompts and question templates are tuned for Telugu, Hindi and English.
 
@@ -163,15 +165,15 @@ Local development stores sessions and media in `.data/` (gitignored). In product
 ### Tests
 
 ```bash
-npm test                                # unit + local integration (42 tests, no network)
-RUN_LIVE=1 npx vitest run tests/live-sarvam.test.ts tests/pipeline-live.test.ts tests/adversarial-live.test.ts
-                                        # live Sarvam probes, reference pipeline, adversarial cases (16 tests)
-npm run e2e                             # Playwright E2E (8 tests) against http://localhost:3000 (or set BASE_URL)
+npm test                                # unit + local integration (46 tests, no network)
+RUN_LIVE=1 npx vitest run tests/live-sarvam.test.ts tests/pipeline-live.test.ts tests/adversarial-live.test.ts tests/voice-inputs-live.test.ts
+                                        # live Sarvam probes, reference pipeline, adversarial cases, Dictate + Clef (20 tests)
+npm run e2e                             # Playwright E2E (12 tests) against http://localhost:3000 (or set BASE_URL)
 ```
 
 - `npm run e2e` starts/reuses a dev server. Set `BASE_URL=https://checkout-fynryx.vercel.app` to run the same suite against production.
 - Live and E2E tests consume a small amount of Sarvam credit (identical fixture files reuse a real cached extraction). The pipeline test costs roughly ₹3 on a cold cache and near zero afterwards.
-- The E2E suite covers: the full ₹2,800 journey, bringing your own evidence, the blurry-photo warning, Telugu/Hindi UI, session/media isolation, operator-link scoping, cross-site and upload validation.
+- The E2E suite covers: the full ₹2,800 journey, bringing your own evidence, the blurry-photo warning, Telugu/Hindi UI, spoken stay dates (Dictate), Clef triage, operator voice replies, session/media isolation, operator-link scoping, cross-site and upload validation.
 
 ### Environment variables
 

@@ -36,7 +36,15 @@ export default function OperatorPage() {
   const [loading, setLoading] = React.useState(true);
 
   const [text, setText] = React.useState('');
-  const [busy, setBusy] = React.useState<'text' | 'file' | 'sample' | null>(null);
+  const [busy, setBusy] = React.useState<'text' | 'file' | 'sample' | 'voice' | null>(null);
+  const [voiceState, setVoiceState] = React.useState<'idle' | 'recording' | 'done'>('idle');
+  const [voiceSeconds, setVoiceSeconds] = React.useState(0);
+  const [voiceBlob, setVoiceBlob] = React.useState<Blob | null>(null);
+  const [voiceUrl, setVoiceUrl] = React.useState<string | null>(null);
+  const voiceRecRef = React.useRef<MediaRecorder | null>(null);
+  const voiceChunksRef = React.useRef<Blob[]>([]);
+  const voiceTimerRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
+  const voiceAutoRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [done, setDone] = React.useState<{ kind: string; revisionId: string | null } | null>(null);
   const [showForm, setShowForm] = React.useState(false);
@@ -63,6 +71,18 @@ export default function OperatorPage() {
   React.useEffect(() => {
     load();
   }, [load]);
+
+  React.useEffect(() => {
+    return () => {
+      if (voiceTimerRef.current) clearInterval(voiceTimerRef.current);
+      if (voiceAutoRef.current) clearTimeout(voiceAutoRef.current);
+      try {
+        voiceRecRef.current?.stream.getTracks().forEach((tr) => tr.stop());
+      } catch {
+        // ignore
+      }
+    };
+  }, []);
 
   function idem(key: string): string {
     if (!idemRef.current[key]) idemRef.current[key] = (crypto.randomUUID?.() ?? String(Date.now()) + Math.random().toString(36).slice(2));
@@ -126,6 +146,91 @@ export default function OperatorPage() {
       load();
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : tr('operator.errorSample'));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function clearVoiceTimers() {
+    if (voiceTimerRef.current) clearInterval(voiceTimerRef.current);
+    voiceTimerRef.current = null;
+    if (voiceAutoRef.current) clearTimeout(voiceAutoRef.current);
+    voiceAutoRef.current = null;
+  }
+
+  function resetVoice() {
+    clearVoiceTimers();
+    setVoiceState('idle');
+    setVoiceBlob(null);
+    setVoiceUrl(null);
+    setVoiceSeconds(0);
+  }
+
+  async function startVoice() {
+    setFormError(null);
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        setFormError(tr('operator.voiceUnsupported'));
+        return;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm')
+          ? 'audio/webm'
+          : '';
+      const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      voiceChunksRef.current = [];
+      rec.ondataavailable = (ev) => {
+        if (ev.data.size > 0) voiceChunksRef.current.push(ev.data);
+      };
+      rec.onstop = () => {
+        stream.getTracks().forEach((tr) => tr.stop());
+        const blob = new Blob(voiceChunksRef.current, { type: rec.mimeType || 'audio/webm' });
+        setVoiceBlob(blob);
+        setVoiceUrl(URL.createObjectURL(blob));
+        setVoiceState('done');
+      };
+      voiceRecRef.current = rec;
+      rec.start();
+      setVoiceState('recording');
+      setVoiceSeconds(0);
+      voiceTimerRef.current = setInterval(() => setVoiceSeconds((s) => s + 1), 1000);
+      // Dictate accepts clips up to 30 seconds; stop a little before the limit.
+      voiceAutoRef.current = setTimeout(() => stopVoice(), 28_000);
+    } catch {
+      setFormError(tr('operator.voiceMicError'));
+    }
+  }
+
+  function stopVoice() {
+    clearVoiceTimers();
+    try {
+      voiceRecRef.current?.stop();
+    } catch {
+      // ignore
+    }
+  }
+
+  async function sendVoice() {
+    if (!voiceBlob) {
+      setFormError(tr('operator.voiceEmpty'));
+      return;
+    }
+    setBusy('voice');
+    setFormError(null);
+    try {
+      const fd = new FormData();
+      fd.append('audio', new File([voiceBlob], 'reply.webm', { type: voiceBlob.type || 'audio/webm' }));
+      fd.append('idempotencyKey', idem('voice'));
+      const res = await apiFetch<{ ok: boolean; kind: string; revisionId: string | null }>(`/api/operator/${token}`, { method: 'POST', body: fd });
+      idemRef.current.voice = '';
+      resetVoice();
+      setDone({ kind: res.kind, revisionId: res.revisionId });
+      setShowForm(false);
+      load();
+    } catch (err) {
+      setFormError(err instanceof ApiError ? err.message : tr('operator.voiceError'));
     } finally {
       setBusy(null);
     }
@@ -288,6 +393,48 @@ export default function OperatorPage() {
                           </Button>
                         </div>
                       </form>
+                    </Card>
+
+                    {/* Voice reply */}
+                    <Card className="p-5">
+                      <div className="space-y-3">
+                        <div>
+                          <h2 className="font-display text-[20px] font-semibold leading-tight">{tr('operator.voiceTitle')}</h2>
+                          <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2">{tr('operator.voiceBody')}</p>
+                        </div>
+                        {voiceState === 'idle' ? (
+                          <Button data-testid="operator-voice-start" type="button" variant="stamp" icon="record" onClick={startVoice} disabled={busy !== null}>
+                            {tr('operator.voiceStart')}
+                          </Button>
+                        ) : null}
+                        {voiceState === 'recording' ? (
+                          <div className="flex flex-wrap items-center gap-3">
+                            <span className="inline-flex items-center gap-2 font-mono text-[18px] font-semibold text-stamp">
+                              <span className="h-2.5 w-2.5 rounded-full bg-stamp animate-pulse-dot" />
+                              {String(Math.floor(voiceSeconds / 60)).padStart(2, '0')}:{String(voiceSeconds % 60).padStart(2, '0')}
+                            </span>
+                            <Button data-testid="operator-voice-stop" type="button" variant="primary" icon="stop" onClick={stopVoice}>
+                              {tr('operator.voiceStop')}
+                            </Button>
+                          </div>
+                        ) : null}
+                        {voiceState === 'done' && voiceUrl ? (
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2 text-[13.5px] text-exit-2">
+                              <Icon name="check" size={16} /> {tr('operator.voiceRecorded', { s: voiceSeconds })}
+                            </div>
+                            <audio controls src={voiceUrl} className="w-full" />
+                            <div className="flex flex-wrap gap-2">
+                              <Button data-testid="operator-voice-send" type="button" variant="primary" icon="arrow-right" loading={busy === 'voice'} disabled={busy !== null} onClick={sendVoice}>
+                                {busy === 'voice' ? tr('operator.voiceSending') : tr('operator.voiceSend')}
+                              </Button>
+                              <Button type="button" variant="ghost" size="sm" icon="rotate" onClick={resetVoice} disabled={busy !== null}>
+                                {tr('operator.voiceAgain')}
+                              </Button>
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
                     </Card>
 
                     {/* Revised written offer */}

@@ -226,6 +226,18 @@ export function EvidenceDrawer({
                     </div>
                   ) : null}
 
+                  {ev?.triage ? (
+                    <div className="flex items-start gap-1.5 rounded-lg border border-carbon/25 bg-carbon-tint/60 px-3 py-2 text-[12.5px] leading-snug text-carbon-2">
+                      <Icon name="zap" size={14} className="mt-0.5 shrink-0" />
+                      <span>
+                        {t('drawer.clefLine', {
+                          kind: t(`ev.clefKind.${ev.triage.docKind}` as never),
+                          p: Math.round(ev.triage.docKindProb * 100),
+                          l: ev.triage.legibleProb !== null ? Math.round(ev.triage.legibleProb * 100) : '—',
+                        })}
+                      </span>
+                    </div>
+                  ) : null}
                   {ev?.qualityNote ? (
                     <div className="flex items-start gap-1.5 rounded-lg border border-amber/40 bg-amber-tint/70 px-3 py-2 text-[12.5px] leading-snug text-amber">
                       <Icon name="alert" size={14} className="mt-0.5 shrink-0" />

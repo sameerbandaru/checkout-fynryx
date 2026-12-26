@@ -177,6 +177,10 @@ export function documentResultToClaims(
     scopeOverride?: ClaimScope;
     language?: string;
     forceRevision?: boolean;
+    /** When forcing a revision, which terms it replaces (default: early-exit deduction only). */
+    forceRevisionTerms?: TermKey[];
+    /** Stay used as the default scope when a revision names no dates. */
+    fallbackStay?: { checkIn: string; checkOut: string };
   },
 ): DocumentPipelineResult {
   const r = res.result;
@@ -209,10 +213,13 @@ export function documentResultToClaims(
     const norm = t.replace(/\s+/g, '_') as TermKey;
     if ((TERM_KEYS as readonly string[]).includes(norm) && !termsReplaced.includes(norm)) termsReplaced.push(norm);
   }
+  if (isRevision && termsReplaced.length === 0 && opts.forceRevision) {
+    for (const t of opts.forceRevisionTerms ?? ['early_exit_deduction']) termsReplaced.push(t);
+  }
 
   const basis = isRevision ? 'revision' : 'written';
   const revisionId = isRevision ? opts.revisionId ?? randomId('rev') : null;
-  const scope = isRevision ? opts.scopeOverride ?? parseScopeFromDoc(r) : undefined;
+  const scope = isRevision ? opts.scopeOverride ?? parseScopeFromDoc(r, opts.fallbackStay) : undefined;
 
   const allowedTerms = (term: TermKey): boolean =>
     !isRevision || termsReplaced.length === 0 || termsReplaced.includes(term);

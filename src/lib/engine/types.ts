@@ -143,6 +143,15 @@ export interface EvidenceItem {
   pageCount?: number;
   /** Set when the browser's sharpness check flagged the photo as blurry. */
   qualityNote?: string;
+  /** Image triage from Clef (document kind + legibility), when available. */
+  triage?: {
+    model: string;
+    docKind: string;
+    docKindProb: number;
+    probabilities: Record<string, number>;
+    legibleProb: number | null;
+    at: string;
+  };
   /** Processing provenance, shown honestly in the UI. */
   processing: {
     mode: 'live' | 'cached';
@@ -183,7 +192,7 @@ export interface AnalysisFinding {
 
 export interface AiCallRecord {
   id: string;
-  service: 'saaras' | 'document-ai' | 'sarvam-105b' | 'sarvam-prism' | 'mayura' | 'bulbul' | 'text-lid';
+  service: 'saaras' | 'document-ai' | 'sarvam-105b' | 'sarvam-prism' | 'clef' | 'dictate' | 'mayura' | 'bulbul' | 'text-lid';
   model: string;
   at: string;
   latencyMs: number;

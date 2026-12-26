@@ -8,11 +8,11 @@ Students pick a PG on monthly rent and deposit, then discover the real cost when
 
 In the sample, Sai Krupa PG looks cheaper every month, and its operator promises on a voice note that a four-month stay gets the full deposit back. Clause 13 of the agreement says the deposit is forfeited before six months. CHECKOUT refuses to pick a side: under the written terms Lakeview PG is cheaper by ₹7,200; if the promise holds, Sai Krupa PG is cheaper by ₹2,800. It finds the break-even (₹2,800), shows the lock-in cliff (six months costs ₹2,000 less than five), and drafts one precise question in Telugu for the operator. When the operator sends a revised written offer (₹2,500 deduction, scoped to the stay), the student can apply it — Sai Krupa PG now wins by ₹300, with the original clause preserved and the history intact.
 
-Sarvam APIs used: Saaras v4 (code-mixed speech with word timestamps), Document AI Extract (clauses with page regions), Sarvam 105B (structured extraction, conflict explanations, reply classification, follow-up drafting), Sarvam Prism (calibrated conflict and reply signals), Mayura (Telugu/Hindi/English), Bulbul v4 Flash (spoken summaries, question playback, synthetic sample voice note). All money maths, scenarios, break-even and question selection run in deterministic integer-paise code; model outputs are schema-validated and quotes verified verbatim.
+Sarvam APIs used: Saaras v4 (code-mixed speech with word timestamps), Document AI Extract (clauses with page regions), Dictate (spoken stay dates with structured JSON output; operator voice replies), Clef on Token Factory (image triage: document kind and legibility), Sarvam 105B (structured extraction, conflict explanations, reply classification, follow-up drafting), Sarvam Prism (calibrated conflict and reply signals), Mayura (Telugu/Hindi/English), Bulbul v4 Flash (spoken summaries, question playback, synthetic sample voice note). All money maths, scenarios, break-even and question selection run in deterministic integer-paise code; model outputs are schema-validated and quotes verified verbatim.
 
 - Live: https://checkout-fynryx.vercel.app
 - Code: https://github.com/sameerbandaru/checkout-fynryx
-- Tests: 42 unit/integration, 16 live Sarvam (pipeline + adversarial), 8 Playwright E2E (journey, own inputs, Telugu/Hindi UI, security) — all passing.
+- Tests: 46 unit/integration, 20 live Sarvam (pipeline + adversarial + Dictate/Clef), 12 Playwright E2E (journey, own inputs, Telugu/Hindi UI, voice inputs, security) — all passing.
 - Full interface in Telugu, Hindi and English; dynamic explanations localized via Mayura with number-preservation checks.
 - Synthetic sample data, clearly labelled. Not legal advice.
 

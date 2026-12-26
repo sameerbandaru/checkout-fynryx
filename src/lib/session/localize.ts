@@ -1,5 +1,6 @@
 import { KEYS, getStore } from '@/lib/store';
 import { numbersPreserved, translateText } from '@/lib/sarvam/translate';
+import { claimLabelLocalized } from '@/lib/i18n/claim-labels';
 import type { OperatorReply, SessionData, ComparisonResult } from '@/lib/engine/types';
 
 export type LocalizableLang = 'te-IN' | 'hi-IN';
@@ -18,7 +19,7 @@ interface Slot {
   text: string;
 }
 
-function collectSlots(view: ViewLike): Slot[] {
+function collectSlots(view: ViewLike, lang: LocalizableLang): Slot[] {
   const slots: Slot[] = [];
   const add = (obj: unknown, key: string | number) => {
     if (!obj || typeof obj !== 'object') return;
@@ -51,7 +52,12 @@ function collectSlots(view: ViewLike): Slot[] {
   }
 
   for (const f of view.session.findings) add(f, 'explanation');
-  for (const cl of view.session.claims) add(cl, 'label');
+  for (const cl of view.session.claims) {
+    // Structured claim labels are generated from the data (numbers never go through translation).
+    const local = claimLabelLocalized(cl, lang);
+    if (local) cl.label = local;
+    else add(cl, 'label');
+  }
   for (const r of view.session.revisions) {
     add(r, 'summary');
     add(r, 'title');
@@ -132,7 +138,7 @@ export async function translateMany(texts: string[], lang: LocalizableLang): Pro
  */
 export async function localizeView<T extends ViewLike>(view: T, lang: LocalizableLang): Promise<T> {
   const clone = JSON.parse(JSON.stringify(view)) as T;
-  const slots = collectSlots(clone);
+  const slots = collectSlots(clone, lang);
   if (slots.length === 0) return clone;
   const map = await translateMany(
     slots.map((s) => s.text),

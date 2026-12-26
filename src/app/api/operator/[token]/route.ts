@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { ALLOWED_DOC_MIME, checkOrigin, errorResponse, handleError, json, rateLimit } from '@/lib/api';
+import { ALLOWED_AUDIO_MIME, ALLOWED_DOC_MIME, checkOrigin, errorResponse, handleError, json, rateLimit } from '@/lib/api';
 import { getOperatorView, submitOperatorReply } from '@/lib/session/operator';
 import { SessionValidationError } from '@/lib/session/service';
 
@@ -25,11 +25,22 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ token: str
     let text = '';
     let idempotencyKey: string | undefined;
     let file: { buffer: Buffer; filename: string; mime: string } | undefined;
+    let audio: { buffer: Buffer; filename: string; mime: string } | undefined;
 
     if (contentType.includes('multipart/form-data')) {
       const form = await req.formData();
       text = String(form.get('text') ?? '').trim();
       idempotencyKey = String(form.get('idempotencyKey') ?? '').trim() || undefined;
+      const a = form.get('audio');
+      if (a instanceof File && a.size > 0) {
+        if (a.size > 10 * 1024 * 1024) throw new SessionValidationError('Recording is too large (max 10 MB).');
+        const mime = (a.type || '').toLowerCase();
+        const ext = a.name.split('.').pop()?.toLowerCase() ?? '';
+        if (!ALLOWED_AUDIO_MIME.has(mime) && !['wav', 'mp3', 'm4a', 'webm', 'ogg', 'flac', 'aac', 'amr'].includes(ext)) {
+          throw new SessionValidationError('Unsupported audio format.');
+        }
+        audio = { buffer: Buffer.from(await a.arrayBuffer()), filename: (a.name || 'reply.webm').slice(0, 120), mime: mime || 'audio/webm' };
+      }
       const f = form.get('file');
       if (f instanceof File && f.size > 0) {
         if (f.size > 15 * 1024 * 1024) throw new SessionValidationError('File is too large (max 15 MB).');
@@ -52,10 +63,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ token: str
       }
     }
 
-    if (!text && !file) throw new SessionValidationError('Write a reply or attach a revised written offer.');
+    if (!text && !file && !audio) throw new SessionValidationError('Write a reply or attach a revised written offer.');
     if (text.length > 4000) throw new SessionValidationError('Reply is too long (max 4000 characters).');
 
-    const res = await submitOperatorReply({ channel: 'operator_link', token, text, file, idempotencyKey });
+    const res = await submitOperatorReply({ channel: 'operator_link', token, text, file, audio, idempotencyKey });
     return json({
       ok: true,
       kind: res.reply.kind,

@@ -6,6 +6,7 @@ import { SiteHeader } from './SiteHeader';
 import { Button, Card, Eyebrow, Field, Icon, Select, Stamp, inputClass } from './ui';
 import { ApiError, apiFetch, jsonBody } from '@/lib/client/api';
 import { useI18n, type UiLang } from '@/lib/i18n';
+import { VoiceStayInput } from './VoiceStayInput';
 
 export function Landing() {
   const router = useRouter();
@@ -142,6 +143,14 @@ export function Landing() {
                     <Field label={t('landing.checkOut')} htmlFor="co">
                       <input id="co" type="date" required value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className={inputClass} />
                     </Field>
+                    <VoiceStayInput
+                      className="sm:col-span-2"
+                      onParsed={(p) => {
+                        setCheckIn(p.checkIn);
+                        setCheckOut(p.checkOut);
+                        if (p.city) setCity(p.city);
+                      }}
+                    />
                     <Field label={t('landing.pgAName')} htmlFor="na">
                       <input id="na" placeholder={t('landing.ph.pgA')} value={nameA} onChange={(e) => setNameA(e.target.value)} className={inputClass} maxLength={60} />
                     </Field>
