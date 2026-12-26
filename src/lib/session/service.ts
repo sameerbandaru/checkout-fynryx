@@ -344,7 +344,7 @@ export async function addEvidence(sessionId: string, input: AddEvidenceInput): P
     // If Document AI did not call it a revision but Clef clearly does, treat it as a revision.
     const clefSaysRevision = !input.asRevision && !!triage && triage.docKind === 'revised_offer' && triage.docKindProb >= 0.75;
     const effectiveRevisionId = revisionId ?? (clefSaysRevision ? randomId('rev', 10) : undefined);
-    let norm: DocumentPipelineResult = documentResultToClaims(docRes, {
+    const norm: DocumentPipelineResult = documentResultToClaims(docRes, {
       offerId: input.offerId,
       evidenceId,
       revisionId: effectiveRevisionId,
