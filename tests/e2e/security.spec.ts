@@ -36,7 +36,8 @@ test.describe('security and isolation', () => {
 
     // A forged session id is rejected.
     expect((await request.get('/api/sessions/ses_AAAAAAAAAAAAAAAAAAAAAAAA')).status()).toBe(404);
-    expect((await request.get('/api/sessions/../../etc/passwd')).status()).toBe(404);
+    // Local Next returns 404; Vercel's edge rejects traversal with 403 before it reaches the app.
+    expect([403, 404]).toContain((await request.get('/api/sessions/../../etc/passwd')).status());
 
     // The client view never exposes storage keys or operator tokens.
     const raw = JSON.stringify(viewA);
